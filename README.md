@@ -7,10 +7,20 @@ Gioco originale: personaggi, nomi, mondi, livelli, grafica, musica ed effetti so
 - `npm install`, poi `npm run dev` (sviluppo), `npm run build` (cartella `dist/`), `npm run build:single` (un solo file HTML in `dist-single/`).
 - `npm test` verifica con la fisica reale che ogni modulo di livello sia superabile con i soli comandi di base.
 
+## Pubblicazione automatica
+Ogni modifica su `main` viene verificata (test e build) e, se tutto passa, pubblicata con GitHub Pages su
+**https://opossum7645.github.io/Doom-2/**
+
+Da attivare una sola volta:
+1. **Settings > Pages**, alla voce **Source** scegli **GitHub Actions**.
+2. **Actions > Verifica e pubblica > Run workflow**.
+
 ## Installarlo sul telefono
-1. Pubblica il contenuto di `dist/` su un qualsiasi hosting statico **HTTPS** (Netlify, Cloudflare Pages, GitHub Pages, un tuo server).
-2. Apri l'indirizzo dal telefono. Android/Chrome: menu, "Installa app" (oppure Impostazioni nel gioco). iPhone/Safari: Condividi, "Aggiungi a Home".
+1. Apri l'indirizzo qui sopra dal telefono.
+2. Android/Chrome: menu, "Installa app" (oppure Impostazioni nel gioco). iPhone/Safari: Condividi, "Aggiungi a Home".
 3. Dopo la prima apertura funziona anche senza rete.
+
+In alternativa a Pages, il contenuto di `dist/` funziona su qualsiasi hosting statico HTTPS.
 
 ## Comandi
 | Azione | Touch | Tastiera | Gamepad |
