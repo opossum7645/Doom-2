@@ -1,0 +1,7 @@
+const s = (d: string, extra = '') => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" ${extra}>${d}</svg>`;
+export const svg = s;
+export const IC = {
+  left: s('<path d="M15 4 7 12l8 8"/>'), right: s('<path d="m9 4 8 8-8 8"/>'), jump: s('<path d="M12 20V6M5.5 12 12 5l6.5 7"/><path d="M6 21h12" opacity=".5"/>'),
+  attack: s('<path d="M4 20 19 5M19 5h-5.5M19 5v5.5"/><path d="M4 13c3 .5 6.5 4 7 7" />'), dodge: s('<path d="M3 8h9M2 12h7M4 16h7"/><path d="m13 5 7 7-7 7"/>'), crown: s('<circle cx="12" cy="12" r="4.5" fill="currentColor"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M5 5l1.7 1.7M17.300 17.300 19 19M19 5l-1.7 1.7M6.7 17.300 5 19"/>'),
+  pause: s('<path d="M8.5 5v14M15.5 5v14" stroke-width="3"/>'), back: s('<path d="M15 5 8 12l7 7"/>'), spark: s('<path d="M12 2.5 14 10l7.5 2-7.5 2-2 7.5-2-7.5L2.5 12 10 10z" fill="currentColor" stroke="none"/>'), lock: s('<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>'), frag: s('<path d="M6 3.5 15.5 2.5 21 10l-4 10-9 1.5L3 13z" fill="currentColor" stroke="none"/><path d="M8 12.5c2.5 3 6 3 8 0" stroke="#160d22"/>'), heart: s('<path d="M12 20C5 15 3 11.500 3 8.500A4.600 4.600 0 0 1 12 7a4.600 4.600 0 0 1 9 1.500C21 11.500 19 15 12 20z" fill="currentColor" stroke="none"/>'.replace(/(\.\d)00/g, '$1')), check: s('<path d="m5 13 4.5 4.5L19 7"/>'), full: s('<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>'),
+};

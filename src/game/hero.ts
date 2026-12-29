@@ -1,0 +1,182 @@
+import { heroDef } from '../art/hero';
+import { Rig } from '../art/rig';
+import { approach, clamp, damp, hex, rand, sign } from '../core/math';
+import { input } from '../core/input';
+import { sfx, vibrate } from '../core/audio';
+import { lvl, save } from '../core/save';
+import { bus } from '../core/bus';
+import { SKINS } from '../data/skins';
+import { COMBO_WINDOW, comboOf, POWERS, powerById } from '../data/powers';
+import { makeBody, makeMove, HERO, stepHero, TILE, type MoveInput } from '../sim/physics';
+import { airborne, locomotion } from './anim';
+import { Cape } from './cape';
+import { castPower, castCombo, crownBurst } from './powers';
+import { Shot, type Target } from './entities';
+import type { GameScene } from './scene';
+
+const FOE_DMG = [0.6, 1, 1.35];
+export class Hero {
+  b; m = makeMove(); rig: Rig; cape: Cape; alive = true; maxHp: number; hp: number; maxEn: number; en: number; crown = 0; t = 0; ph = 0;
+  inv = 0; hurtT = 0; atk = 0; atkT = 0; atkBuf = 0; combo = 0; comboT = 0; atkHit = new Set<Target>(); charge = 0; plunge = false; castT = 0; castPose = ''; land = 0; flip = 0;
+  shieldT = 0; strT = 0; beamT = 0; totalT = 0; zipT = 0; zip = { x: 0, y: 0, tg: null as Target | null }; orbs: { a: number; hit: Map<Target, number> }[] = []; orbT = 0; cds: Record<string, number> = {}; lastCast = ''; lastCastT = 0; stealFree = 0;
+  safe = { x: 0, y: 0 }; script: { x: number } | null = null; pose = ''; wx = 0; skin; eyeCol: number; eyeT = 0; eyeTmp = 0; power = 1; hits = 0; god = false;
+  constructor(public s: GameScene, x: number, y: number) {
+    this.b = makeBody(x, y, HERO.w, HERO.h); this.skin = SKINS.find((k) => k.id === save.skin) ?? SKINS[0];
+    const def = heroDef(this.skin.id, POWERS.map((p) => (save.powers.includes(p.id) ? p.color : '')), '-' + save.powers.length); const cg = s.add.graphics().setDepth(39);
+    this.cape = new Cape(cg, this.skin.cloth, this.skin.hem); this.rig = new Rig(s, def); this.rig.root.setDepth(40); this.rig.scale = 0.88; this.eyeCol = hex(this.skin.glow); this.rig.tintOnly('eye', this.eyeCol); this.rig.tintOnly('core', this.eyeCol);
+    this.maxHp = 100 + lvl('vita') * 20; this.hp = this.maxHp; this.maxEn = 100 + lvl('energia') * 15; this.en = this.maxEn; this.power = 1 + lvl('forza') * 0.12; this.safe = { x, y };
+  }
+  get x() { return this.b.x; } get y() { return this.b.y; } get facing() { return this.m.facing; }
+  lv(id: string) { return lvl('p-' + id); }
+  box() { return { x: this.b.x - 13, y: this.b.y - 72, w: 26, h: 68 }; }
+  touch(x: number, y: number, w: number, h: number) { const b = this.box(); return this.alive && b.x < x + w && b.x + b.w > x && b.y < y + h && b.y + b.h > y; }
+  get dmgMul() { return this.power * (this.strT > 0 ? 1.5 : 1) * (this.totalT > 0 ? 1.6 : 1); }
+  gainCrown(v: number) { if (this.totalT > 0) return; const was = this.crown; this.crown = clamp(this.crown + v * (1 + lvl('corona') * 0.2), 0, 1); if (was < 1 && this.crown >= 1) { sfx('chime'); bus.emit('crown'); } }
+  dealt(d: number) { this.gainCrown(d / 520); }
+
+  hurt(dmg: number, dir: number, pit = false): boolean {
+    if (!this.alive || this.s.state !== 'play') return false; if (!pit && (this.inv > 0 || this.m.dodge > 0 || this.god)) return false;
+    dmg = Math.round(dmg * FOE_DMG[save.settings.diff] * (this.totalT > 0 ? 0.5 : 1)); if (!this.god) this.hp -= dmg; this.hits++; this.inv = 1.05; this.hurtT = 0.26; this.atk = 0; this.charge = 0; this.beamT = 0; this.zipT = 0; this.plunge = false;
+    if (!pit) { this.b.vx = dir * 330; this.b.vy = -270; } this.rig.flash = 0.09; this.s.hitstop = 0.07; this.s.fx.shake(9); this.s.fx.flash('#ff3355', 0.2); this.s.fx.hit(this.x, this.y - 44, dir, '#ff5f7a', true); this.s.fx.text(this.x, this.y - 104, '-' + dmg, '#ff8a9a'); sfx('hurt'); vibrate(45); bus.emit('hurt');
+    if (this.hp <= 0) { this.hp = 0; this.die(); } return true;
+  }
+  heal(v: number) { const n = Math.min(this.maxHp, this.hp + v) - this.hp; this.hp += n; if (n >= 1) this.s.fx.text(this.x, this.y - 104, '+' + Math.round(n), '#9ff0b0'); }
+  die() { this.alive = false; this.rig.root.setVisible(false); this.cape.g.clear(); const s = this.s; s.fx.explode(this.x, this.y - 44, 150, this.skin.hem); s.fx.burst(this.x, this.y - 50, { n: 26, tex: 'shard', col: [this.skin.mask, this.skin.armor], add: false, sp: [160, 520], g: 1000, s0: 0.5, s1: 0.2, vr: 12, life: [0.6, 1.2], drag: 1 }); sfx('die'); vibrate([60, 40, 120]); s.heroDied(); }
+
+  update(dt: number) {
+    if (!this.alive) return; const s = this.s, b = this.b, play = s.state === 'play'; this.t += dt;
+    for (const k of ['inv', 'hurtT', 'castT', 'shieldT', 'strT', 'comboT', 'lastCastT', 'eyeT', 'land', 'stealFree'] as const) this[k] = Math.max(0, this[k] - dt);
+    const cdk = this.totalT > 0 ? 6 : 1; for (const k in this.cds) this.cds[k] = Math.max(0, this.cds[k] - dt * cdk);
+    this.en = Math.min(this.maxEn, this.en + dt * (5 + lvl('energia') * 1.2 + (this.totalT > 0 ? 40 : 0) + (s.slowT > 0 && this.lv('ora') > 1 ? 12 : 0)));
+    if (this.totalT > 0) { this.totalT -= dt; if (this.lv('totale') > 1) this.hp = Math.min(this.maxHp, this.hp + dt * 5); if (Math.random() < 0.5) s.fx.burst(this.x, this.y - 45, { n: 1, tex: 'streak', col: POWERS[(Math.random() * 11) | 0].color, r: 34, ang: -1.57, spread: 0.3, sp: [120, 320], s0: 0.6, stretch: true }); if (this.totalT <= 0) this.eyeT = 0; }
+    const stun = this.hurtT > 0;
+    const i: MoveInput = { x: 0, jump: false, jumpHeld: false, dodge: false, down: false };
+    if (play && !stun) { i.x = input.x(); i.jump = input.take('jump'); i.jumpHeld = input.held('jump'); i.down = input.held('down'); i.dodge = input.take('dodge'); } else if (this.script) { i.x = this.script.x; }
+    const busy = this.beamT > 0 || this.zipT > 0;
+    if (play && !stun) this.combat(dt, i.down);
+    if (this.atk && (i.dodge || (i.jump && this.atkT > 0.12))) this.atk = 0;
+    // movimento
+    const g0 = b.grounded;
+    if (this.zipT > 0) this.zipStep(dt);
+    else if (stun) { b.vy += HERO.g * s.phys.gravity * dt; b.vx = approach(b.vx, 0, 600 * dt); s.phys.move(b, dt); }
+    else {
+      if (this.beamT > 0) { if (!b.grounded) { b.vy = -HERO.g * s.phys.gravity * dt + (input.held('jump') ? -70 : -12); } i.jump = false; i.dodge = false; }
+      const mul = this.atk && b.grounded ? 0.3 : this.beamT > 0 ? 0.45 : this.charge > 0.3 ? 0.7 : this.script ? 0.5 : 1;
+      stepHero(s.phys, b, this.m, i, dt, mul, busy);
+      if (this.plunge) { b.vy = 1080; b.vx *= 0.9; }
+    }
+    if (this.m.jumped) { sfx(this.m.jumped === 1 ? 'jump' : 'jump2'); if (this.m.jumped === 1) s.fx.dust(b.x, b.y, 6); else { this.flip = 1; s.fx.ring(b.x, b.y - 12, 44, this.skin.hem, 0.28, 7); s.fx.burst(b.x, b.y - 8, { n: 10, col: [this.skin.hem, this.skin.glow], ang: 1.57, spread: 1.3, sp: [120, 380], s0: 0.42 }); } }
+    if (this.m.dodged) { sfx('dodge'); s.fx.dust(b.x, b.y, 5, -this.facing); if (s.tutorial) bus.emit('did', 'dodge'); }
+    if (this.m.dodge > 0) { if (Math.random() < 0.9) s.fx.burst(b.x, b.y - 44, { n: 2, tex: 'glow', col: [this.skin.hem, this.skin.glow], sp: [0, 30], r: 18, s0: 0.9, s1: 0.1, life: [0.15, 0.3], a: 0.6 }); this.inv = Math.max(this.inv, 0.06); }
+    if (b.grounded && !g0) { if (this.plunge) this.plungeLand(); else if (this.m.landed > 300) { this.land = 0.12; sfx('land'); s.fx.dust(b.x, b.y, this.m.landed > 700 ? 9 : 4); } this.flip = 0; }
+    b.x = clamp(b.x, s.bounds.l + 18, s.bounds.r - 18);
+    if (b.grounded && !b.plat && Math.abs(b.vx) < 320 && play) { const tx = Math.floor(b.x / TILE), ty = Math.floor((b.y + 4) / TILE); if (s.phys.solid(tx - 1, ty) && s.phys.solid(tx + 1, ty) && s.phys.at(tx, ty - 1) !== 6 && s.phys.at(tx - 1, ty - 1) !== 6 && s.phys.at(tx + 1, ty - 1) !== 6) this.safe = { x: b.x, y: b.y }; }
+    if (play && b.y > 14 * TILE + 90) { this.respawn(); }
+    if (play && s.phys.spikeHit(b) && this.inv <= 0) { if (this.hurt(14, -this.facing)) { b.vy = -640; } }
+    this.effects(dt); this.animate(dt);
+  }
+  respawn() { this.inv = 0; const wasGod = this.god; this.hurt(15, 0, true); this.god = wasGod; if (!this.alive) return; this.b.x = this.safe.x; this.b.y = this.safe.y - 2; this.b.vx = this.b.vy = 0; this.inv = 1.4; this.cape.init = false; this.plunge = false; this.s.fx.ring(this.x, this.y - 40, 90, this.skin.glow); }
+
+  slowFix() { this.s.slowT = 0; this.totalT = 0; this.strT = 0; this.b.vy = Math.max(0, this.b.vy); }
+  /** Ridisegna il re con la nuova fiamma nella corona. */
+  reskin() { const old = this.rig, def = heroDef(this.skin.id, POWERS.map((p) => (save.powers.includes(p.id) ? p.color : '')), '-' + save.powers.length); this.rig = new Rig(this.s, def); this.rig.root.setDepth(40); this.rig.scale = old.scale; for (const [k, b] of old.bones) { const n = this.rig.bones.get(k)!; n.r = b.r; n.x = b.x; n.y = b.y; n.s = b.s; } this.rig.tintOnly('eye', this.eyeCol); this.rig.tintOnly('core', this.eyeCol); old.destroy(); }
+
+  /* ── combattimento ── */
+  private combat(dt: number, down: boolean) {
+    const b = this.b, tap = input.take('attack'), hold = input.held('attack'); if (tap) this.atkBuf = 0.18; this.atkBuf -= dt;
+    if (hold && !this.atk && this.beamT <= 0) { const was = this.charge; this.charge += dt; if (was < 0.42 && this.charge >= 0.42) { sfx('chime'); this.s.fx.ring(this.x, this.y - 50, 40, this.skin.glow, 0.25, 6); } if (this.charge > 0.2 && Math.random() < 0.6) { const p = this.rig.at('armF2', 0, 18); this.s.fx.burst(p.x + rand(-50, 50), p.y + rand(-50, 50), { n: 1, col: this.skin.glow, sp: [0, 20], s0: 0.4, life: [0.2, 0.3], to: () => this.rig.at('armF2', 0, 18) }); } }
+    else if (!hold) { if (this.charge >= 0.42) this.lance(); this.charge = 0; }
+    if (this.atkBuf > 0 && this.beamT <= 0 && this.zipT <= 0 && this.castT <= 0 && !this.plunge) {
+      if (!b.grounded && down) { this.plunge = true; this.atk = 0; this.atkBuf = 0; sfx('swing3'); }
+      else if (!this.atk || this.atkT > (this.atk === 3 ? 0.3 : 0.17)) { this.combo = this.comboT > 0 ? (this.combo % 3) + 1 : 1; this.atk = this.combo; this.atkT = 0; this.atkBuf = 0; this.comboT = 0.62; this.atkHit.clear(); const ax = input.x(); if (ax) this.m.facing = sign(ax); if (b.grounded) b.vx = this.facing * (this.atk === 3 ? 330 : 210); else b.vy = Math.min(b.vy, 40); sfx(this.atk === 3 ? 'swing3' : 'swing'); this.swingFx(); }
+    }
+    if (this.atk) {
+      this.atkT += dt; const big = this.atk === 3, a0 = 0.04, a1 = big ? 0.2 : 0.13;
+      if (this.atkT > a0 && this.atkT < a1) this.strike(big); if (this.atkT > (big ? 0.38 : 0.27)) this.atk = 0;
+    }
+    if (input.take('crown')) { if (this.crown >= 1 && this.totalT <= 0) { this.crown = 0; crownBurst(this.s, this); } else if (this.totalT <= 0) sfx('deny'); }
+    for (let k = 0; k < 4; k++) if (input.take(('p' + k) as 'p0')) this.cast(k);
+  }
+  private swingFx() { const s = this.s, x = this.x + this.facing * 16, y = this.y - 46, c = this.strT > 0 ? '#ffb03a' : this.skin.hem, k = this.strT > 0 ? 1.25 : 1; if (this.atk === 1) s.fx.slash(x, y, 80 * k, -1.9, 1.05, this.facing, c); else if (this.atk === 2) s.fx.slash(x, y, 84 * k, 1.5, -1.35, this.facing, c); else s.fx.slash(x, y - 8, 112 * k, -2.5, 1.35, this.facing, c, 0.28, 0.55); }
+  private strike(big: boolean) {
+    const s = this.s, k = this.strT > 0 ? 1.2 : 1, W = (big ? 118 : 88) * k, H = (big ? 124 : 96) * k, x0 = this.facing > 0 ? this.x - 14 : this.x + 14 - W, y0 = this.y - 46 - H / 2;
+    for (const t of s.targets()) {
+      if (t.dead || this.atkHit.has(t) || t.x + t.w / 2 < x0 || t.x - t.w / 2 > x0 + W || t.y < y0 || t.y - t.h > y0 + H) continue; this.atkHit.add(t);
+      const d = t.hurt((big ? 19 : 11) * this.dmgMul, { dir: this.facing, kb: big ? 420 : 150, up: big ? -260 : !this.b.grounded ? -120 : 0, src: 'mischia', big }); const hx = clamp(this.x + this.facing * 58, t.x - t.w / 2, t.x + t.w / 2), hy = clamp(this.y - 48, t.y - t.h + 8, t.y - 8);
+      if (d > 0) { s.fx.hit(hx, hy, this.facing, this.skin.glow, big); s.hitstop = Math.max(s.hitstop, big ? 0.085 : 0.045); s.fx.shake(big ? 7 : 3); sfx(big ? 'crit' : 'hit'); vibrate(big ? 22 : 9); this.en = Math.min(this.maxEn, this.en + (big ? 5 : 3)); if (!this.b.grounded) this.b.vy = Math.min(this.b.vy, -140); if (this.totalT > 0) s.sunStrike(t.x, t.y); } else { this.b.vx = -this.facing * 260; }
+    }
+    for (const p of s.shots) if (!p.hero && !p.o.hard && !p.o.big && p.x > x0 && p.x < x0 + W && p.y > y0 && p.y < y0 + H) { if (p.o.boom) { p.vx = this.facing * 620; p.vy = -120; p.o = { ...p.o, hero: true, dmg: 24 * this.power }; p.hit.clear(); sfx('clang'); } else { p.kill(); sfx('hit'); this.gainCrown(0.01); } }
+    s.smash(x0, y0, W, H, this.strT > 0);
+  }
+  private lance() { if (this.en < 12) { sfx('deny'); return; } this.en -= 12; this.castT = 0.2; this.castPose = 'lance'; const p = { x: this.x + this.facing * 34, y: this.y - 50 }; this.s.addShot(new Shot(this.s, p.x, p.y, this.facing * 860, 0, { kind: 'lance', col: this.skin.glow, hero: true, dmg: 27 * this.dmgMul, r: 16, pierce: true, life: 0.9, scale: 1.3 })); this.b.vx = -this.facing * 160; this.s.fx.hit(p.x, p.y, this.facing, this.skin.glow); sfx('bolt'); vibrate(14); }
+  private plungeLand() { this.plunge = false; const s = this.s; s.fx.dust(this.x, this.y, 12); s.fx.ring(this.x, this.y - 6, 96, this.skin.hem, 0.3); s.fx.shake(7); sfx('slam'); s.area(this.x, this.y - 20, 92, 20 * this.dmgMul, true); this.land = 0.16; this.b.vy = 0; s.smash(this.x - 60, this.y - 30, 120, 50, false); }
+
+  cast(slot: number) {
+    const id = save.loadout[slot]; if (!id || this.beamT > 0 || this.zipT > 0) { if (!id) sfx('deny'); return; }
+    const p = powerById(id); if (id === 'orbita' && this.orbs.length) { castPower(this.s, this, id, true); return; }
+    const free = this.stealFree > 0 && id === 'falcata'; if (!free && (this.cds[id] ?? 0) > 0) { bus.emit('nope', slot); return; } if (this.en < p.cost && this.totalT <= 0) { bus.emit('nope', slot); sfx('deny'); return; }
+    if (this.totalT <= 0) this.en -= p.cost; this.cds[id] = p.cd; this.atk = 0; this.charge = 0; this.plunge = false; const ax = input.x(); if (ax) this.m.facing = sign(ax); sfx(id); vibrate(18); this.eyeT = 0.8; this.eyeTmp = hex(p.eye);
+    castPower(this.s, this, id, false); if (this.s.tutorial) bus.emit('did', id);
+    const c = this.lastCastT > 0 && this.lastCast !== id ? comboOf(this.lastCast, id) : undefined; if (c) { castCombo(this.s, this, c); this.lastCast = ''; this.lastCastT = 0; } else { this.lastCast = id; this.lastCastT = COMBO_WINDOW; }
+  }
+  private zipStep(dt: number) {
+    const b = this.b, z = this.zip; this.zipT -= dt; if (z.tg && !z.tg.dead) { z.x = z.tg.x; z.y = z.tg.y - z.tg.h * 0.4; } const dx = z.x - b.x, dy = z.y - (b.y - 44), d = Math.hypot(dx, dy) || 1, sp = 1050; b.vx = (dx / d) * sp; b.vy = (dy / d) * sp; this.s.phys.move(b, dt); this.inv = Math.max(this.inv, 0.12);
+    const h = this.rig.at('armF2', 0, 18), g = this.s.fx.gA, sg = this.s.fx.gN; for (const [gg, w, c, a] of [[sg, 6, 0xff5fae, 1], [g, 2, 0xffffff, 0.9]] as const) { gg.lineStyle(w, c, a); gg.beginPath(); gg.moveTo(h.x, h.y); for (let i = 1; i <= 10; i++) { const u = i / 10, o = Math.sin(u * 9 + this.t * 30) * 7 * (1 - u) * u * 4; gg.lineTo(h.x + (z.x - h.x) * u - (dy / d) * o, h.y + (z.y - h.y) * u + (dx / d) * o); } gg.strokePath(); }
+    if (d < 40 || b.wall || this.zipT <= 0) { this.zipT = 0; this.m.jumps = 0; this.m.airDodge = true; if (z.tg && d < 90) { z.tg.hurt(16 * this.dmgMul, { dir: sign(dx), kb: 60, src: 'potere', stun: this.lv('nastro') > 1 ? 1.2 : 0.4, pierce: true }); this.s.fx.hit(z.x, z.y, sign(dx), '#ff5fae', true); this.s.hitstop = 0.06; b.vx = -sign(dx) * 90; b.vy = -420; } else { b.vx = sign(dx) * HERO.speed * 1.25; b.vy = -640; } }
+  }
+  private effects(dt: number) {
+    const s = this.s, g = s.fx.gA, cx = this.x, cy = this.y - 42;
+    if (this.shieldT > 0) {
+      const k = Math.min(1, this.shieldT * 3), R = 76, pu = Math.sin(this.t * 7) * 2, f = this.facing; g.fillStyle(0xff8a5c, 0.13 * k).fillCircle(cx, cy, R); g.lineStyle(3, 0xff8a5c, 0.7 * k).strokeCircle(cx, cy, R + pu); g.lineStyle(1.3, 0xffffff, 0.8 * k).strokeCircle(cx, cy, R - 4);
+      // la porta: un arco con doghe di luce davanti al re
+      const X = cx + f * 46, P = (o: number, y: number) => ({ x: X + o * f, y: cy + y }); g.fillStyle(0xffb08a, 0.34 * k).fillPoints([P(-14, 46), P(-14, -30), P(-6, -50), P(6, -56), P(18, -50), P(24, -30), P(24, 46)] as never, true); g.lineStyle(3.4, 0xffe0c8, 0.95 * k).strokePoints([P(-14, 46), P(-14, -30), P(-6, -50), P(6, -56), P(18, -50), P(24, -30), P(24, 46)] as never, true); g.lineStyle(1.6, 0xffffff, 0.6 * k); for (const o of [-1, 12]) g.lineBetween(P(o, 46).x, P(o, 46).y, P(o, -46).x, P(o, -46).y); for (const y of [-18, 18]) g.lineBetween(P(-14, y).x, P(0, y).y, P(24, y).x, P(0, y).y);
+      for (const t of s.targets()) if (!t.dead && Math.hypot(t.x - cx, t.y - t.h / 2 - cy) < R + t.w * 0.4) { if (!this.atkHit.has(t) || Math.random() < dt * 3) { this.atkHit.add(t); t.hurt(6 * this.power, { dir: sign(t.x - cx), kb: 520, up: -160, src: 'potere', pierce: true }); s.fx.hit(cx + sign(t.x - cx) * R, cy, sign(t.x - cx), '#ff8a5c'); } }
+    }
+    if (this.orbs.length) {
+      this.orbT -= dt; const n = this.orbs.length, dead = this.orbT <= 0; this.orbs.forEach((o, i) => { o.a += dt * 4.4; const R = 74 + Math.sin(this.t * 3 + i) * 6, x = cx + Math.cos(o.a) * R, y = cy + Math.sin(o.a) * R * 0.62; g.fillStyle(0xffe9b0, 0.3).fillCircle(x, y, 20); g.fillStyle(0xffe9b0, 1).fillCircle(x, y, 9.5); g.fillStyle(0xffffff, 1).fillCircle(x - 2, y - 2, 4.6); if (Math.random() < 0.4) s.fx.burst(x, y, { n: 1, tex: 'glow', col: '#ffe9b0', sp: [0, 10], s0: 0.55, life: [0.2, 0.3], a: 0.6 }); for (const t of s.targets()) { if (t.dead || Math.abs(t.x - x) > t.w / 2 + 15 || y < t.y - t.h - 15 || y > t.y + 15) continue; if ((o.hit.get(t) ?? 0) < this.t) { o.hit.set(t, this.t + 0.5); if (t.hurt(9 * this.dmgMul, { dir: sign(t.x - cx), kb: 90, src: 'potere', pierce: true }) > 0) { s.fx.hit(x, y, sign(t.x - cx), '#ffe9b0'); sfx('hit'); } } } for (const p of s.shots) if (!p.hero && !p.o.hard && !p.o.big && Math.hypot(p.x - x, p.y - y) < 24) p.kill(); }); if (dead) this.orbs = []; void n;
+    }
+    if (this.strT > 0 && Math.random() < 0.6) s.fx.burst(cx, this.y - 8, { n: 1, tex: 'shard', col: ['#ffb03a', '#a5502f'], add: false, r: 26, ang: -1.57, spread: 0.4, sp: [70, 210], s0: 0.22, vr: 6, life: [0.3, 0.6] });
+    if (this.beamT > 0) { this.beamT -= dt; const h = { x: this.x + this.facing * 26, y: this.y - 52 }; s.fx.burst(h.x, h.y, { n: 1, tex: 'star', col: '#8ff5ff', sp: [0, 0], s0: 0.9, life: [0.06, 0.1], vr: 9 }); s.fx.shake(2.4); }
+    if (this.inv > 0 && this.m.dodge <= 0 && this.totalT <= 0 && this.s.state === 'play') this.rig.root.setAlpha(Math.sin(this.t * 40) > 0 ? 1 : 0.5); else this.rig.root.setAlpha(1);
+    const ec = this.totalT > 0 ? POWERS[((this.t * 12) | 0) % 12].color : null; const col = ec ? hex(ec) : this.eyeT > 0 ? this.eyeTmp : this.eyeCol; this.rig.tints.set(this.rig.img('eye')!, col); this.rig.tints.set(this.rig.img('core')!, col); if (this.rig.flash <= 0) { this.rig.img('eye')!.setTint(col); this.rig.img('core')!.setTint(col); }
+    this.rig.alpha('core', 0.35 + 0.15 * Math.sin(this.t * 3) + (this.crown >= 1 || this.totalT > 0 ? 0.35 : 0) + (this.eyeT > 0 ? 0.4 : 0));
+  }
+  animate(dt: number) {
+    const r = this.rig, b = this.b, f = this.facing, v = Math.abs(b.vx), t = this.t; this.ph += dt * clamp(v / 285, 0.3, 1.6) * 13.5; const was = Math.sin(this.ph - dt * 14); if (b.grounded && v > 150 && was * Math.sin(this.ph) < 0) { sfx('step'); }
+    r.set('halo', 0, 0, Math.sin(t * 1.7) * 1.5, 1 + (this.crown >= 1 ? 0.07 + Math.sin(t * 6) * 0.03 : 0) + (this.totalT > 0 ? 0.3 : 0)); const hb = r.bones.get('halo')!; hb.tr = hb.r = hb.r + dt * (this.totalT > 0 ? 5 : this.crown >= 1 ? 1.3 : 0.12); r.set('collar', 0); r.set('pauldron', 0);
+    r.set('tabard', clamp(-b.vx * f * 0.0016, -0.55, 0.2) + Math.sin(t * 5) * 0.03 + (b.grounded ? 0 : clamp(b.vy * 0.0006, -0.5, 0.5)));
+    let sq = this.land > 0 ? 0.88 : !b.grounded ? clamp(1 + Math.abs(b.vy) * 0.00008, 1, 1.07) : 1;
+    const S = (a: Record<string, number>, k = 26) => { r.k = k; for (const n in a) r.set(n, a[n]); };
+    if (this.pose) this.special(this.pose);
+    else if (this.hurtT > 0) { r.set('hips', -0.3); S({ torso: -0.35, head: -0.3, armN1: -1.2, armN2: -0.5, armF1: -1.5, armF2: -0.4, legN1: -0.3, legN2: 0.4, legF1: -0.7, legF2: 0.6 }); }
+    else if (this.zipT > 0) { r.set('hips', 0.3); S({ torso: 0.35, head: -0.4, armF1: -2, armF2: -0.1, armN1: 0.9, armN2: -0.3, legN1: 0.7, legN2: 0.3, legF1: 0.3, legF2: 0.7 }); }
+    else if (this.plunge) { r.set('hips', 0); S({ torso: 0.45, head: -0.1, armN1: -0.5, armN2: 0, armF1: -0.7, armF2: 0, legN1: 0.5, legN2: 1.2, legF1: -0.9, legF2: 1.6 }, 34); sq = 1.1; }
+    else if (this.m.dodge > 0) { r.set('hips', 0.55, 0, 9); S({ torso: 0.5, head: -0.55, armN1: 1.3, armN2: -0.3, armF1: 0.9, armF2: -0.4, legN1: 0.75, legN2: 0.3, legF1: -0.6, legF2: 1.2 }, 34); }
+    else if (this.beamT > 0 || (this.castT > 0 && this.castPose === 'lance')) { r.set('hips', 0, -3, 4); S({ torso: -0.08, head: 0.02, armF1: -1.5, armF2: -0.05, armN1: -1.35, armN2: -0.35, legN1: 0.5, legN2: 0.15, legF1: -0.5, legF2: 0.45 }); }
+    else if (this.castT > 0) this.special(this.castPose);
+    else if (this.atk) this.attackPose();
+    else if (!b.grounded) { if (this.flip > 0) { this.flip -= dt * 3.1; airborne(r, b.vy); const hh = r.bones.get('hips')!; hh.r = hh.tr = clamp(1 - this.flip, 0, 1) * Math.PI * 2; if (this.flip <= 0) hh.r = hh.tr = 0; } else airborne(r, b.vy, clamp(b.vx * f * 0.0003, -0.1, 0.12)); }
+    else { r.set('hips', 0); locomotion(r, this.ph, v < 25 ? 0 : clamp(v / 285, 0.35, 1), t); if (this.charge > 0.15) { r.set('armF1', -1.5); r.set('armF2', -0.15); r.set('armN1', 0.9); r.set('armN2', -1.4); r.set('torso', -0.08); } }
+    r.squash = damp(r.squash, sq, 22, dt); r.update(dt, b.x, b.y + 1, f);
+    const c = this.cape.g; c.clear(); const p = r.at('torso', -9, -31); this.cape.update(dt, p.x, p.y, f, b.vx, b.grounded ? b.y : 1e5); if (r.root.alpha > 0.6 || Math.random() < 0.5) this.cape.draw(f, r.root.alpha);
+  }
+  private attackPose() {
+    const r = this.rig, k = this.atkT, S = (a: Record<string, number>, q: number) => { r.k = q; for (const n in a) r.set(n, a[n]); }; const legs = { legN1: 0.55, legN2: 0.2, legF1: -0.7, legF2: 0.55 };
+    if (this.atk === 1) { r.set('hips', 0, 4, 3); if (k < 0.04) S({ torso: -0.3, head: 0.1, armN1: -2.6, armN2: -0.5, armF1: 0.5, armF2: -0.9, ...legs }, 60); else S({ torso: 0.3, head: -0.15, armN1: -0.75, armN2: -0.05, armF1: 0.8, armF2: -0.9, ...legs }, 38); }
+    else if (this.atk === 2) { r.set('hips', 0, 5, 3); if (k < 0.04) S({ torso: 0.3, armF1: 0.5, armF2: -0.3, armN1: 0.6, armN2: -1, ...legs }, 60); else S({ torso: -0.14, head: 0.02, armF1: -2.3, armF2: -0.1, armN1: 0.9, armN2: -1.1, ...legs }, 38); }
+    else { r.set('hips', 0, 9, 6); if (k < 0.06) S({ torso: -0.4, head: 0.1, armN1: -3, armN2: -0.3, armF1: -2.9, armF2: -0.3, ...legs }, 60); else S({ torso: 0.55, head: -0.35, armN1: -0.8, armN2: 0, armF1: -1.05, armF2: 0, legN1: 0.75, legN2: 0.25, legF1: -0.95, legF2: 0.85 }, 40); }
+  }
+  private special(p: string) {
+    const r = this.rig, t = this.t, S = (a: Record<string, number>, k = 16) => { r.k = k; for (const n in a) r.set(n, a[n]); };
+    if (p === 'raise') { r.set('hips', 0, 0, -2); S({ torso: -0.14, head: -0.2, armN1: 0.5, armN2: -0.5, armF1: -2.9, armF2: -0.05, legN1: 0.2, legN2: 0.05, legF1: -0.25, legF2: 0.1 }, 26); }
+    else if (p === 'slam') { r.set('hips', 0, 4, 13); S({ torso: 0.6, head: -0.3, armN1: -0.7, armN2: 0, armF1: -0.9, armF2: 0, legN1: 0.55, legN2: 0.9, legF1: -1, legF2: 1.2 }, 36); }
+    else if (p === 'punch') { r.set('hips', 0, 9, 4); S({ torso: 0.32, head: -0.25, armN1: -1.65, armN2: 0.05, armF1: 0.9, armF2: -1, legN1: 0.75, legN2: 0.15, legF1: -0.8, legF2: 0.7 }, 44); }
+    else if (p === 'wind') { r.set('hips', 0, -5, 6); S({ torso: -0.35, head: 0.2, armN1: 1.3, armN2: -1.7, armF1: -1.2, armF2: -0.4, legN1: 0.4, legN2: 0.4, legF1: -0.6, legF2: 0.6 }, 30); }
+    else if (p === 'spread') { r.set('hips', 0, 0, -8 + Math.sin(t * 4) * 2); S({ torso: -0.2, head: -0.25, armN1: 1.5, armN2: -0.3, armF1: -1.7, armF2: -0.2, legN1: 0.25, legN2: 0.3, legF1: -0.1, legF2: 0.45 }, 20); }
+    else if (p === 'dash') { r.set('hips', 0.5, 0, 5); S({ torso: 0.5, head: -0.5, armN1: -1.7, armN2: 0, armF1: 1.2, armF2: -0.2, legN1: 0.8, legN2: 0.2, legF1: -0.7, legF2: 1.1 }, 50); }
+    else if (p === 'grab') { r.set('hips', 0, 0, 0); S({ torso: 0.05, head: 0.08, armN1: 0.35, armN2: -0.6, armF1: -1.62, armF2: -0.04, legN1: 0.24, legN2: 0.06, legF1: -0.3, legF2: 0.12 }, 9); }
+    else if (p === 'float') { r.set('hips', 0, 0, -34 + Math.sin(t * 3) * 3); S({ torso: -0.16, head: -0.24, armN1: 0.75, armN2: -0.35, armF1: -0.85, armF2: -0.3, legN1: 0.12, legN2: 0.22, legF1: 0, legF2: 0.4 }, 7); }
+    else if (p === 'king') { r.set('hips', 0, 0, 0); S({ torso: -0.07, head: -0.12, armN1: 0.42, armN2: -1.15, armF1: -2.75, armF2: -0.25, legN1: 0.2, legN2: 0.02, legF1: -0.24, legF2: 0.06 }, 8); }
+    else locomotion(r, 0, 0, t);
+  }
+}

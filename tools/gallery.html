@@ -1,0 +1,21 @@
+<!doctype html><body style="margin:0;background:#3b2f5a;display:flex;flex-wrap:wrap"><script type="module">
+import { portrait } from '/src/art/rig.ts'; import { bossDef } from '/src/art/bosses.ts'; import { heroDef } from '/src/art/hero.ts'; import { foeDef, FOE_KINDS } from '/src/art/enemies.ts'; import { SKINS } from '/src/data/skins.ts';
+const q=new URLSearchParams(location.search).get('v');const add=(d,w,h,z,cx,cy,p)=>document.body.append(portrait(d,w,h,z,cx,cy,p));
+const P={armN1:-.3,armN2:-.5,armF1:-.5,armF2:-.6,legN1:.15,legF1:-.2};
+if(q==='hero'){SKINS.forEach((s,i)=>add(heroDef(s.id,i%2?[]:['#ff8a5c','#ffe04a','#ffb03a','#8ff5ff','#e0452f']),400,440,3.2,200,400,P));}
+if(q==='foe'){for(const [w,p] of [[0,{a:'#1f7f86',b:'#f0e2c4',g:'#ff8a5c',crest:0}],[5,{a:'#d93a8c',b:'#19b3a6',g:'#ffd23f',crest:5}],[7,{a:'#8c2f5c',b:'#cbb7a4',g:'#ffb649',crest:7}]])FOE_KINDS.forEach(k=>add(foeDef(k,w,p),200,230,2,95,200,P));}
+if(q==='b')for(let i=0;i<12;i++){const d=bossDef(i);const z=i===10?.95:i===2?1.35:1.9;add(d,400,460,z,185,i===10?300:420,P);}
+if(!q.startsWith('w'))document.title='ok';
+</script>
+<script type="module">
+const v=new URLSearchParams(location.search).get('v');
+if(v&&v.startsWith('w')){const { WORLDS }=await import('/src/data/worlds.ts');const S=await import('/src/art/scenery.ts');
+document.title='wait';const from=+v.slice(1);
+for(let i=from;i<from+6;i++){const w=WORLDS[i];const cv=document.createElement('canvas');cv.width=800;cv.height=460;const c=cv.getContext('2d');c.drawImage(S.paintSky(w),0,0,1024,768,0,0,800,600);
+for(const d of [0,1,2]){c.drawImage(S.paintLayer(w,d),0,0,(d?1600:1280)*.55,(d?640:512),0,0,880,640*.72);}
+const t=S.paintTiles(w);const P=(i,x,y)=>c.drawImage(t,(i%8)*100+2,((i/8)|0)*100+2,96,96,x,y,40,40);
+for(let x=0;x<20;x++){if(x>8&&x<11)continue;const m=4|(x!==8?2:0)|(x!==11?8:0);P(m+(x%2)*16,x*40,340);P(m|1,x*40,380);P(32+15,x*40,420);}
+P(49,360,200);P(48,400,200);P(50,440,200);P(52,520,300);P(55,600,300);P(53,640,300);
+for(const k of [0,1,2])c.drawImage(S.paintDecor(w,k),60+k*90,340-122,100,125);document.body.append(cv);}
+document.title='ok';}
+</script>
