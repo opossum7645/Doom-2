@@ -130,7 +130,7 @@ export const HERO = {
 export interface MoveInput { x: number; jump: boolean; jumpHeld: boolean; dodge: boolean; down: boolean }
 export interface MoveState {
   coyote: number; buffer: number; jumps: number; dodge: number; dodgeCd: number; airDodge: boolean; facing: number;
-  jumped: 0 | 1 | 2; dodged: boolean; landed: number; rising: boolean;
+  jumped: 0 | 1 | 2 | 3; dodged: boolean; landed: number; rising: boolean; extra?: number;
 }
 export const makeMove = (): MoveState => ({ coyote: 0, buffer: 0, jumps: 0, dodge: 0, dodgeCd: 0, airDodge: true, facing: 1, jumped: 0, dodged: false, landed: 0, rising: false });
 
@@ -151,14 +151,14 @@ export function stepHero(w: World, b: Body, m: MoveState, i: MoveInput, dt: numb
   }
   const g = HERO.g * w.gravity;
   if (m.dodge > 0) {
-    m.dodge -= dt; b.vx = m.facing * HERO.dodgeV; b.vy = 0;
+    const u = clamp(1 - m.dodge / HERO.dodgeT, 0, 1); m.dodge -= dt; b.vx = m.facing * HERO.dodgeV * (1.42 - 0.84 * u); b.vy = 0; // parte di scatto, si posa morbido
     if (m.dodge <= 0) b.vx = m.facing * HERO.speed;
   } else {
     const target = lockX ? 0 : clamp(i.x, -1, 1) * HERO.speed * speedMul;
     let a = target ? (b.grounded ? HERO.accel : HERO.air) : b.grounded ? HERO.friction : HERO.air * 0.7;
     if (w.ice && b.grounded) a *= target ? 0.42 : 0.16;
     b.vx = approach(b.vx, target, a * dt);
-    b.vy = Math.min(b.vy + g * dt, HERO.maxFall * (w.gravity < 1 ? 0.7 : 1));
+    b.vy = Math.min(b.vy + g * (i.jumpHeld && Math.abs(b.vy) < 80 ? 0.6 : 1) * dt, /* un respiro in cima al salto */ HERO.maxFall * (w.gravity < 1 ? 0.7 : 1));
     if (w.updraft(b)) b.vy = Math.max(b.vy - (g + 1500) * dt, -430);
   }
   if (m.buffer > 0 && m.dodge <= HERO.dodgeT * 0.4) {
@@ -166,8 +166,8 @@ export function stepHero(w: World, b: Body, m: MoveState, i: MoveInput, dt: numb
       b.drop = 0.18; b.grounded = false; m.buffer = 0; m.coyote = 0;
     } else if (m.coyote > 0) {
       b.vy = -HERO.jump * (w.gravity < 1 ? 0.92 : 1); m.buffer = 0; m.coyote = 0; m.jumped = 1; m.rising = true; m.dodge = 0; b.grounded = false; b.plat = null;
-    } else if (m.jumps < 1) {
-      b.vy = -HERO.jump2 * (w.gravity < 1 ? 0.92 : 1); m.buffer = 0; m.jumps++; m.jumped = 2; m.rising = true; m.dodge = 0;
+    } else if (m.jumps < 1 + (m.extra ?? 0)) {
+      b.vy = -HERO.jump2 * (w.gravity < 1 ? 0.92 : 1); m.buffer = 0; m.jumps++; m.jumped = m.jumps > 1 ? 3 : 2; m.rising = true; m.dodge = 0;
     }
   }
   if (m.rising && !i.jumpHeld && b.vy < -200) { b.vy *= HERO.cut; m.rising = false; }

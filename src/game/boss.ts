@@ -4,6 +4,7 @@ import { approach, clamp, damp, lerp, pick, rand, sign, smooth } from '../core/m
 import { setHeat, sfx } from '../core/audio';
 import { bus } from '../core/bus';
 import { save } from '../core/save';
+import { trib } from '../core/realm';
 import { makeBody, TILE } from '../sim/physics';
 import { bossPose, type Pose } from './anim';
 import { Shot, Zone, type HitOpt, type ShotOpt, type Target, type ZoneOpt } from './entities';
@@ -18,10 +19,12 @@ const SPEC: Spec[] = [
 export const ULTIMA = ['Si chiudono le porte', 'Gran finale', 'Valanga', 'Sovraccarico', 'Il libro si chiude', 'Gran volteggio', 'Notte di San Lorenzo', 'Mille tagli gentili', 'Il mare presenta il conto', 'Mezzanotte in punto', 'Il digiuno è finito', 'Mezzogiorno eterno'];
 /** Base comune: vita, fasi, posa e un copione a generatore che racconta l'attacco come una sequenza. */
 export class Boss implements Target {
-  isBoss = true; b; hp: number; maxHp: number; dead = false; rig: Rig; f = -1; pose: Pose = 'idle'; t = 0; ph = 0; phase = 1; brain: Gen | null = null; wait: number | (() => boolean) = 0; vuln = false; guard = false; contact = true; ghost = false; alpha = 1; air = false; flies: boolean; spec: Spec; ang = 0; hurtN = 0; clones: Rig[] = []; cloneX: number[] = []; lastA = -1; col: string; defeated = false; trailT = 0; slowed = 0; extra = 0; crack = 0; crackMax = 100; crackT = 0; broken = false; breaks = 0; didUlt = false; floorY: number; dmg: number; hitT = 0; rage = 1; twist = 0;
+  isBoss = true; b; hp: number; maxHp: number; dead = false; rig: Rig; f = -1; pose: Pose = 'idle'; t = 0; ph = 0; phase = 1; brain: Gen | null = null; wait: number | (() => boolean) = 0; vuln = false; guard = false; contact = true; ghost = false; alpha = 1; air = false; flies: boolean; spec: Spec; ang = 0; hurtN = 0; clones: Rig[] = []; cloneX: number[] = []; lastA = -1; col: string; defeated = false; trailT = 0; slowed = 0; extra = 0; crack = 0; crackMax = 100; crackT = 0; broken = false; breaks = 0; didUlt = false; floorY: number; tempo = 1; dmg: number; hitT = 0; rage = 1; twist = 0;
   constructor(public s: GameScene, public id: number, x: number, y: number) {
     this.spec = SPEC[id]; const d = [0.8, 1, 1.18][save.settings.diff]; this.hp = this.maxHp = Math.round(this.spec.hp * d); this.dmg = this.spec.dmg; this.flies = !!this.spec.flies; this.b = makeBody(x, y, this.spec.w, this.spec.h); this.floorY = y; this.rig = new Rig(s, bossDef(id)); this.rig.root.setDepth(33); this.col = s.wd.accent; this.rig.scale = this.spec.scale ?? 1; if (this.flies) this.b.y = y - (id === 10 ? 30 : 60);
   }
+  /** Rivincita e Arena: stessa mente, altra tempra. */
+  temper(hp: number, dmg: number, tempo: number) { this.hp = this.maxHp = Math.round(this.maxHp * hp); this.dmg = Math.round(this.dmg * dmg); this.tempo = this.rage = tempo; return this; }
   get x() { return this.b.x; } get y() { return this.b.y; } get w() { return this.b.w; } get h() { return this.b.h; }
   get hx() { return this.s.hero.x; } get hy() { return this.s.hero.y - 42; } get dx() { return this.hx - this.x; }
   face() { if (Math.abs(this.dx) > 12) this.f = sign(this.dx); }
@@ -35,13 +38,13 @@ export class Boss implements Target {
   }
   pull() {}
   /** La guardia si incrina a ogni colpo a segno; quando cede, il custode crolla e il re può eseguire la Sentenza. */
-  crackAdd(v: number) { if (this.dead || this.broken || this.ghost || this.s.state !== 'play') return; this.crack = Math.min(this.crackMax, this.crack + v); this.crackT = 2.4; if (this.crack >= this.crackMax) this.breakGuard(); }
+  crackAdd(v: number) { if (this.dead || this.broken || this.ghost || this.s.state !== 'play') return; this.crack = Math.min(this.crackMax, this.crack + v * [1, 1.25, 1.5][trib(8)]); this.crackT = 2.4; if (this.crack >= this.crackMax) this.breakGuard(); }
   private breakGuard() { const s = this.s; this.wipeAttacks(); this.clear(); this.crack = 0; this.breaks++; this.crackMax = 100 + this.breaks * 22; this.broken = true; s.hitstop = 0.2; s.fx.flash('#ffffff', 0.5); s.fx.shake(18); s.fx.impact(this.x, this.y - this.h / 2, s.wd.sun); s.fx.burst(this.x, this.y - this.h / 2, { n: 26, tex: 'shard', col: ['#ffffff', this.col, s.wd.foe.b], add: false, sp: [220, 760], g: 1000, s0: 0.55, s1: 0.2, vr: 14, life: [0.6, 1.2], r: 30 }); sfx('spezza'); bus.emit('broken', true); this.brain = this.stunned(); this.wait = 0; }
   private *stunned(): Gen { yield* this.toFloor(); this.vuln = true; this.pose = 'tired'; let t = 0; while (t < 3.4 && this.broken) { t += 0.05; yield 0.05; } if (!this.broken) yield 0.9; this.broken = false; bus.emit('broken', false); this.vuln = false; if (this.flies) yield* this.glide(this.x, this.floorY - (this.id === 10 ? 30 : 170), 0.5); yield* this.loop(); }
   private *toFloor(): Gen { this.b.y = Math.min(this.b.y, this.floorY); this.air = true; const y1 = this.floorY - (this.id === 10 ? 26 : 0); for (let i = 0; i < 24 && this.b.y < y1 - 1; i++) { this.b.y = Math.min(y1, this.b.y + 34); yield 0.016; } if (!this.flies) this.air = false; }
   private wipeAttacks() { for (const p of this.s.shots) if (!p.hero) p.kill(); this.s.zones.forEach((z) => { if (!z.o.hero) z.alive = false; }); }
   private clear() { if (this.broken) { this.broken = false; bus.emit('broken', false); } this.vuln = this.guard = this.ghost = this.air = false; this.contact = true; this.alpha = 1; this.twist = 0; this.dropClones(); }
-  private shift() { const s = this.s; this.wipeAttacks(); this.clear(); this.rage = this.phase === 3 ? 0.76 : 0.88; s.hitstop = 0.16; s.fx.flash(s.wd.sun, 0.4); s.fx.shake(16); s.fx.ring(this.x, this.y - this.h / 2, 420, s.wd.sun, 0.7, 20); sfx('roar'); setHeat(this.phase === 3 ? 2 : 1); bus.emit('phase', this.phase); s.dropHeart(this.x, this.y - this.h * 0.6); if (Math.hypot(this.dx, this.hy - this.y + 60) < 190) { s.hero.b.vx = sign(this.dx) * 620; s.hero.b.vy = -300; } this.brain = this.rageIntro(); this.wait = 0; }
+  private shift() { const s = this.s; this.wipeAttacks(); this.clear(); this.rage = (this.phase === 3 ? 0.76 : 0.88) * this.tempo; s.hitstop = 0.16; s.fx.flash(s.wd.sun, 0.4); s.fx.shake(16); s.fx.ring(this.x, this.y - this.h / 2, 420, s.wd.sun, 0.7, 20); sfx('roar'); setHeat(this.phase === 3 ? 2 : 1); bus.emit('phase', this.phase); s.dropHeart(this.x, this.y - this.h * 0.6); if (Math.hypot(this.dx, this.hy - this.y + 60) < 190) { s.hero.b.vx = sign(this.dx) * 620; s.hero.b.vy = -300; } this.brain = this.rageIntro(); this.wait = 0; }
   private *rageIntro(): Gen { this.ghost = true; this.pose = 'roar'; if (!this.flies) { this.b.y = Math.min(this.b.y, this.floorY); this.air = true; for (let i = 0; i < 20 && this.b.y < this.floorY - 1; i++) { this.b.y = Math.min(this.floorY, this.b.y + 40); yield 0.016; } this.air = false; } yield 0.8; if (this.s.callAlly()) { this.pose = this.flies ? 'fly' : 'guard'; let t = 0; while (this.s.ally && !this.s.ally.gone && t < 4) { t += 0.05; this.face(); yield 0.05; } yield 0.25; } this.ghost = false; if (this.id === 10 && this.phase === 3) this.breakArena(); if (this.phase === 3 && !this.didUlt) { this.didUlt = true; yield* this.ultima(); } yield* this.loop(); }
   /** Colpo maestro: una volta sola, all'ultima fiamma. Lungo da leggere, bello da vedere, seguito da un'apertura generosa. */
   private *ultima(): Gen {

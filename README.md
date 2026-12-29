@@ -4,6 +4,14 @@ Arcade platform 2D originale per telefono e computer. Phaser 3, TypeScript, HTML
 Gioco originale: personaggi, nomi, mondi, livelli, grafica, musica ed effetti sono creati per questo gioco; tutto è disegnato e sintetizzato dal codice.
 
 
+## Novità della terza edizione
+- **Disco Nero:** il colpo è un'eclissi in miniatura comandata a gesti. Serie a terra, lancio con ritorno, taglio durante lo scatto, colpo verso l'alto dal salto, schianto dall'alto.
+- **Gradi:** 16 gradi di esperienza che sbloccano mosse e regole nuove, uno alla volta.
+- **Segrete:** ogni custode sconfitto viene catturato. Si può parlargli, portare con sé il suo tributo e affrontarlo in rivincita.
+- **Arena:** ondate senza fine con favori da scegliere, sfida del giorno e sfida con una parola da condividere con gli amici.
+- **Incarichi e imprese:** tre obiettivi facoltativi per ogni tappa e 18 imprese con premio.
+- **Dialoghi:** le battute importanti aspettano un tocco. In Impostazioni si possono far avanzare da sole.
+
 ## Novità della seconda edizione
 - **Sentenza:** i colpi incrinano la guardia del custode; quando cede, Attacco da vicino esegue il colpo di grazia.
 - **Penombra:** la schivata all'ultimo istante rallenta il mondo e potenzia il colpo successivo.
@@ -35,10 +43,10 @@ In alternativa a Pages, il contenuto di `dist/` funziona su qualsiasi hosting st
 |---|---|---|---|
 | Muoversi | frecce a sinistra | A D / frecce | croce, levetta |
 | Salto e doppio salto | freccia in alto | Spazio | A |
-| Attacco (tieni premuto: lancia) | tasto arancione | J / X | X |
-| Schianto in aria | trascina giù + attacco | S + J | giù + X |
+| Colpo (tieni premuto: lancio del Disco) | tasto arancione | J / X | X |
+| Schianto in aria | trascina giù + colpo | S + J | giù + X |
 | Scendere da una passerella | trascina giù + salto | S + Spazio | giù + A |
-| Schivata | frecce veloci | K / Shift | B |
+| Scatto | frecce veloci | K / Shift | B |
 | Corona | sole | L / E | Y |
 | Poteri 1-4 | tasti colorati | 1-4 / U I O P | dorsali |
 
@@ -46,6 +54,8 @@ In alternativa a Pages, il contenuto di `dist/` funziona su qualsiasi hosting st
 Con Playwright disponibile e `npx vite --port 5199` avviato: `node tools/levels.cjs 0,1`, `node tools/ambush.cjs 4 3`, `node tools/bosses.cjs 0,1`, `node tools/powers.cjs`, `node tools/buttons.cjs`. `tools/e2e.cjs` usa invece la build (`npx vite preview --port 5210`).
 
 `node tools/avvio.cjs` prova l'avvio del sito pubblicato in condizioni sfavorevoli (senza rete, telefoni meno recenti, archivio bloccato, file mancanti).
+
+`node tools/regno.cjs` prova dialoghi, cattura, Segrete, rivincita e Arena.
 
 ## Struttura
 `src/data` contenuti (mondi, moduli dei livelli, poteri, aspetti) · `src/sim` fisica e livelli, senza Phaser · `src/art` grafica disegnata su canvas · `src/game` scena, eroe, nemici, custodi, poteri, effetti · `src/ui` menu, HUD e tasti · `src/core` salvataggi, audio, input · `tools` prove automatiche (richiedono Playwright).

@@ -68,3 +68,22 @@ Regola: si deve capire il ruolo dalla sagoma, dall'emblema e dalla prima mossa. 
 - **Serie:** ogni 15 colpi senza subirne, corona, energia e scintille.
 - **Interventi:** a ogni cambio di fase entra un altro custode (dal quarto mondo). Colpito prima dell'attacco, viene respinto.
 - **Colpo maestro:** una volta sola, all'ultima fase, con preavviso lungo e grande apertura finale.
+
+# Terza edizione
+
+## Il Disco Nero
+Un solo tasto, cinque gesti decisi dal contesto: serie a terra, taglio nello scatto, colpo verso l'alto dal salto, schianto dall'alto, lancio tenendo premuto. Il lancio non costa energia: l'energia serve solo ai poteri.
+
+## Progressione
+- **Gradi (16):** esperienza da nemici, tappe, incarichi, colloqui e Arena. Ogni grado sblocca una mossa o una regola, mai un semplice numero nei primi otto.
+- **Tributi (12):** il dono passivo di ogni prigioniero. Si portano in uno, due o tre posti (gradi I, VI, XI). La rivincita li raddoppia.
+- **Miglioramenti:** scintille. **Aspetti:** frammenti e scintille. **Imprese:** premi in scintille.
+
+## Prigionia
+Dopo l'assorbimento il sole spento diventa una gabbia, i raggi le sbarre. Tre colloqui per prigioniero raccontano perché Orvane spegne i soli: il suo mondo è bruciato in un mezzogiorno senza fine.
+
+## Arena
+Ondate da un generatore con seme: la stessa parola produce le stesse ondate e gli stessi favori. Nelle sfide la forza è uguale per tutti (gradi sbloccati, nessun tributo, miglioramenti fissi).
+
+## Chiarezza
+Un suggerimento per volta, che nel primo livello resta finché non lo si mette in pratica. Un solo annuncio grande per volta; il resto va in una riga discreta. I tasti dei poteri compaiono quando esistono.

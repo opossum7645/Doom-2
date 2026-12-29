@@ -19,7 +19,7 @@ export class Ally implements Target {
   }
   hurt(d: number, o: HitOpt): number {
     if (this.dead || this.st === 'via' || this.st === 'colpo' || (this.st === 'arriva' && this.t < 0.3)) return 0; this.hit += d; this.p.rig.flash = 0.06; if (this.hit < 16 && !o.big) return d;
-    const s = this.s; this.go('via'); this.dead = true; sfx('respinto'); s.fx.text(this.x, this.y - this.h - 26, 'respinto!', '#ffe04a', 1.35); s.fx.ring(this.x, this.y - this.h / 2, 170, this.col, 0.4, 16); s.hitstop = 0.1; s.fx.shake(9); s.hero.gainCrown(0.12); s.boss?.crackAdd(22); s.dropHeart(this.x, this.y - 60); bus.emit('allyOut', this.id); return d;
+    const s = this.s; this.go('via'); this.dead = true; s.hero.stats.repel++; sfx('respinto'); s.fx.text(this.x, this.y - this.h - 26, 'respinto!', '#ffe04a', 1.35); s.fx.ring(this.x, this.y - this.h / 2, 170, this.col, 0.4, 16); s.hitstop = 0.1; s.fx.shake(9); s.hero.gainCrown(0.12); s.boss?.crackAdd(22); s.dropHeart(this.x, this.y - 60); bus.emit('allyOut', this.id); return d;
   }
   private go(st: Ally['st']) { this.st = st; this.t = 0; }
   update(dt: number) {

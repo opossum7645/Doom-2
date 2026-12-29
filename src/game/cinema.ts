@@ -4,6 +4,7 @@ import { clamp, damp, hex, lerp, rand, smooth, TAU } from '../core/math';
 import { bus } from '../core/bus';
 import { kingTheme, playMusic, sfx, voice } from '../core/audio';
 import { input } from '../core/input';
+import { save } from '../core/save';
 import { bossDef } from '../art/bosses';
 import { dropRig } from '../art/rig';
 import { Boss } from './boss';
@@ -40,7 +41,7 @@ export class CineScene extends GameScene {
     if (this.far) { const x = v.x + v.w * 0.82, y = v.y + v.h * 0.3, q = this.far * (0.7 + 0.3 * Math.sin(this.time.now / 160)); g.fillStyle(0x7dffb0, 0.16 * q).fillCircle(x, y, 40); g.fillStyle(0x7dffb0, 0.9 * q).fillCircle(x, y, 5); }
   }
   /* ── grammatica della regia ── */
-  private *say(who: number | 're' | 'coro', text: string): Gen { if (this.done) return; this.advance = false; const col = who === 're' ? '#ffb08a' : who === 'coro' ? '#f3ead8' : WORLDS[who].sun; bus.emit('say', { who: who === 're' ? 'Orvane' : who === 'coro' ? '' : WORLDS[who].boss, text, col }); voice(who, text.length); if (typeof who === 'number') for (const [id, c] of this.cast) { c.lit = id === who ? 1 : 0.35; if (id === who) c.b.pose = text === text.toUpperCase() ? 'roar' : 'point'; else c.b.pose = 'idle'; } let t = 1.1 + text.length * 0.052; yield 0.12; while (t > 0 && !this.advance && !this.done) { t -= 0.05; yield 0.05; } }
+  private *say(who: number | 're' | 'coro', text: string): Gen { if (this.done) return; this.advance = false; const col = who === 're' ? '#ffb08a' : who === 'coro' ? '#f3ead8' : WORLDS[who].sun; bus.emit('say', { who: who === 're' ? 'Orvane' : who === 'coro' ? '' : WORLDS[who].boss, text, col, wait: true }); voice(who, text.length); if (typeof who === 'number') for (const [id, c] of this.cast) { c.lit = id === who ? 1 : 0.35; if (id === who) c.b.pose = text === text.toUpperCase() ? 'roar' : 'point'; else c.b.pose = 'idle'; } let t = save.settings.auto ? 1.1 + text.length * 0.052 : 1e9; yield 0.12; while (t > 0 && !this.advance && !this.done) { t -= 0.05; yield 0.05; } }
   private *beat(t: number): Gen { while (t > 0 && !this.done) { t -= 0.05; yield 0.05; } }
   private shot(x: number, y: number, z: number) { const vh = Math.min(this.scale.height / 624, this.scale.width / 620); this.focus = { x, y: y + (this.scale.height / vh / z) * 0.13 }; const p = this.scale.width < this.scale.height; this.zoomK = p ? z * 0.72 : z; }
   private on(id: number, z = 1.45) { const c = this.cast.get(id); if (c) this.shot(c.x, 11 * 48 - (id === 10 ? 100 : 84), z); }

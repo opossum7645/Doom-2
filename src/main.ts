@@ -9,6 +9,7 @@ import { loadSave, save } from './core/save';
 import { bus } from './core/bus';
 import { GameScene } from './game/scene';
 import { CineScene } from './game/cinema';
+import { arenaWorld, fairPlay } from './game/arena';
 import { Hud } from './ui/hud';
 import { Screens } from './ui/screens';
 
@@ -27,7 +28,7 @@ async function boot() {
   const TS = 'title'; let cur: string | null = null; const scene = () => (cur ? (game.scene.getScene(cur) as GameScene) : null);
   const swap = (k: string, d?: object) => { input.blocked = false; input.reset(); setTimeout(() => { for (const s of ['game', TS, 'cine']) if (game.scene.isActive(s) || game.scene.isPaused(s)) game.scene.stop(s); cur = k; game.scene.start(k, d); }, 0); }; // mai a metà di un fotogramma
   const host = {
-    play(stage: number, resume = false) { const c = resume && save.current?.stage === stage ? save.current : null; swap('game', { stage, check: c?.check, frags: c?.frags, time: c?.time }); }, film(n: number) { swap('cine', { film: n }); }, title() { swap(TS); playMusic(Math.floor(Math.min(35, save.unlocked) / 3), 'menu'); }, scene, pause(v: boolean) { const s = scene(); if (s) s.paused = v; if (!v) input.reset(); },
+    play(stage: number, resume = false, mode = '') { fairPlay(false); const c = resume && save.current?.stage === stage ? save.current : null; swap('game', { stage, check: c?.check, frags: c?.frags, time: c?.time, st: c?.st, mode }); }, arena(seed: string) { fairPlay(!!seed); swap('game', { stage: arenaWorld(seed) * 3 + 2, mode: 'arena', seed }); }, film(n: number) { swap('cine', { film: n }); }, title() { fairPlay(false); swap(TS); playMusic(Math.floor(Math.min(35, save.unlocked) / 3), 'menu'); }, scene, pause(v: boolean) { const s = scene(); if (s) s.paused = v; if (!v) input.reset(); },
   };
   const hud = new Hud(ui, () => { if (scene()?.state === 'play') scr.pause(); }), scr: Screens = new Screens(ui, host, hud); scr.bindSettings(); hud.style();
   game.events.once('ready', () => { game.scene.add('game', GameScene, false); const t = new TitleScene(); (t as any).sys.settings.key = TS; game.scene.add(TS, t, false); const f = new CineScene(); (f as any).sys.settings.key = 'cine'; game.scene.add('cine', f, false); host.title(); scr.show('title'); avvio?.ok(); const b = document.getElementById('boot')!; setTimeout(() => { b.style.opacity = '0'; setTimeout(() => b.remove(), 500); }, 120); });

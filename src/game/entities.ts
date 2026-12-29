@@ -88,12 +88,13 @@ export class Zone {
   }
 }
 
+import { trib } from '../core/realm';
 export type PickKind = 'spark' | 'heart' | 'frag';
 export class Pickup {
   im: Phaser.GameObjects.Image; alive = true; t = Math.random() * 6; vx = 0; vy = 0; loose = false; val: number;
   constructor(public s: GameScene, public kind: PickKind, public x: number, public y: number, loose = false, val = 1, public idx = 0) { this.val = val; this.im = s.add.image(x, y, 'o-' + kind).setScale(kind === 'spark' ? 0.4 : 0.5).setDepth(30); this.loose = loose; if (loose) { this.vx = rand(-190, 190); this.vy = rand(-430, -200); this.t = 0; } }
   update(dt: number) {
-    this.t += dt; const h = this.s.hero, dx = h.x - this.x, dy = h.y - 44 - this.y, d = Math.hypot(dx, dy), R = this.kind === 'frag' ? 52 : 120;
+    this.t += dt; const h = this.s.hero, dx = h.x - this.x, dy = h.y - 44 - this.y, d = Math.hypot(dx, dy), R = this.kind === 'frag' ? 52 : trib(10) ? 300 : 120;
     if (h.alive && d < R && (!this.loose || this.t > 0.28)) { const v = 760; this.x += (dx / d) * v * dt; this.y += (dy / d) * v * dt; }
     else if (this.loose) { this.vy += 1100 * dt; this.x += this.vx * dt; this.y += this.vy * dt; if (this.s.phys.solidAt(this.x, this.y + 12) && this.vy > 0) { this.y = Math.floor((this.y + 12) / TILE) * TILE - 12; this.vy *= -0.4; this.vx *= 0.6; } if (this.s.phys.solidAt(this.x + sign(this.vx) * 8, this.y)) this.vx *= -0.6; if (this.t > 14) return this.end(); }
     this.im.setPosition(this.x, this.y + Math.sin(this.t * 3) * 4).setRotation(this.kind === 'spark' ? Math.sin(this.t * 2) * 0.4 : Math.sin(this.t * 1.5) * 0.12);
