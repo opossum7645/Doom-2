@@ -198,3 +198,25 @@ export function paintDecor(w: WorldDef, k: number): HTMLCanvasElement {
   }
   return cv;
 }
+
+export const FRONT_H = 66;
+/** Sagome in primissimo piano: basse, scure, diverse per mondo. Danno profondità senza coprire il gioco. */
+export function paintFront(w: WorldDef): HTMLCanvasElement {
+  const cv = canvas(LAYER_W, FRONT_H), c = cv.getContext('2d')!, r = rng(900 + w.id), col = mix(w.near, INK, 0.62), H = FRONT_H; c.fillStyle = col; c.strokeStyle = col; c.lineCap = 'round';
+  const poly2 = (p: number[][]) => { c.beginPath(); p.forEach(([x, y], i) => (i ? c.lineTo(x, y) : c.moveTo(x, y))); c.closePath(); c.fill(); }, disc = (x: number, y: number, q: number) => { c.beginPath(); c.arc(x, y, q, 0, TAU); c.fill(); };
+  for (let x = 40; x < LAYER_W - 90; x += 95 + r() * 150) { const h = 24 + r() * 34, y = H - h; switch (w.id) {
+    case 0: c.fillRect(x, y, 13, h); disc(x + 6.5, y, 9); c.lineWidth = 4; c.beginPath(); c.moveTo(x + 6, y + 8); c.quadraticCurveTo(x + 45, H + 6, x + 84, y + 14); c.stroke(); c.fillRect(x + 78, y + 8, 12, h); break; // bitte e gomene
+    case 1: for (let i = 0; i < 4; i++) disc(x + i * 19, H - 4 - (i % 2) * 8, 12 + r() * 10); break;
+    case 2: poly2([[x - 14, H], [x - 4, y + 8], [x + 12, y], [x + 26, y + 14], [x + 46, y + 22], [x + 58, H]]); break;
+    case 3: for (let i = 0; i < 9; i++) { c.save(); c.translate(x + 20, H + 4); c.rotate((i / 9) * TAU); c.fillRect(-5, -h, 10, 14); c.restore(); } disc(x + 20, H + 4, h - 8); break;
+    case 4: for (let i = 0; i < 4; i++) c.fillRect(x + i * 13 + r() * 2, H - h * (0.6 + r() * 0.4), 11, h); poly2([[x + 54, H], [x + 74, y + 6], [x + 88, H]]); break;
+    case 5: c.lineWidth = 3; c.beginPath(); c.moveTo(x - 10, y + 6); c.quadraticCurveTo(x + 40, y + 26, x + 90, y + 6); c.stroke(); for (let i = 0; i < 5; i++) poly2([[x + i * 19 - 4, y + 11], [x + i * 19 + 12, y + 11], [x + i * 19 + 4, y + 30]]); c.fillRect(x - 13, y, 6, h); break;
+    case 6: disc(x, H + 6, h * 0.7); c.lineWidth = 4; c.beginPath(); c.ellipse(x, H - 6, h, h * 0.24, -0.25, 0, TAU); c.stroke(); break;
+    case 7: c.lineWidth = 3; for (let i = 0; i < 6; i++) { c.beginPath(); c.moveTo(x + i * 7, H); c.quadraticCurveTo(x + i * 7, y + 12, x + i * 9 - 8, y + r() * 14); c.stroke(); } disc(x - 8, y + 4, 5); break;
+    case 8: poly2([[x, H], [x + 8, y], [x + 17, H]]); poly2([[x + 14, H], [x + 28, y + 14], [x + 38, H]]); poly2([[x - 14, H], [x - 5, y + 18], [x + 4, H]]); break;
+    case 9: c.beginPath(); c.moveTo(x - 60, H); c.quadraticCurveTo(x, y, x + 34, y + 12); c.quadraticCurveTo(x + 44, H - 12, x + 100, H); c.fill(); break;
+    case 10: c.lineWidth = 9; c.beginPath(); c.moveTo(x, H + 4); c.quadraticCurveTo(x - 4, y, x + 32, y + 4); c.stroke(); c.beginPath(); c.moveTo(x + 30, H + 4); c.quadraticCurveTo(x + 28, y + 14, x + 54, y + 18); c.stroke(); break;
+    default: c.fillRect(x, y + 8, 26, h); c.fillRect(x - 6, y, 38, 9); poly2([[x + 48, H], [x + 52, H - 16], [x + 74, H - 12], [x + 82, H]]);
+  } }
+  const g = c.createLinearGradient(0, H - 26, 0, H); g.addColorStop(0, rgba(col, 0)); g.addColorStop(1, rgba(col, 0.9)); c.fillStyle = g; c.fillRect(0, 0, LAYER_W, H); return cv;
+}

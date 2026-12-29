@@ -68,7 +68,7 @@ export class Fx {
   begin() { this.gA.clear(); this.gN.clear(); this.gB.clear(); }
   shake(a: number) { if (save.settings.shake) this.shakeAmt = Math.min(26, Math.max(this.shakeAmt, a)); }
   flash(c: string, a = 0.5) { this.flashC = hex(c); this.flashA = Math.max(this.flashA, matchMedia('(prefers-reduced-motion: reduce)').matches ? a * 0.35 : a); }
-  text(x: number, y: number, s: string, col = '#fff', size = 1) { const t = this.texts[this.ti++ % this.texts.length]; t.life = 0.7; t.vy = -110; t.t.setText(s).setColor(col).setPosition(x + rand(-10, 10), y).setScale(0.42 * size).setVisible(true).setAlpha(1); }
+  text(x: number, y: number, s: string, col = '#fff', size = 1) { const t = this.texts[this.ti++ % this.texts.length]; t.life = 0.7; t.vy = -110; t.t.setText(s).setColor(col).setPosition(x + rand(-10, 10), y).setScale(0.42 * size).setVisible(true).setAlpha(1); this.s.tweens.add({ targets: t.t, scale: { from: 0.7 * size, to: 0.42 * size }, duration: 140, ease: 'Back.out' }); }
   /* ── effetti composti ── */
   hit(x: number, y: number, dir: number, col = '#ffd98a', big = false) {
     this.burst(x, y, { n: big ? 16 : 9, tex: 'streak', col: [col, '#ffffff'], ang: dir > 0 ? 0 : Math.PI, spread: 1.9, sp: [240, big ? 820 : 560], s0: 0.62, s1: 0.1, life: [0.12, 0.3], stretch: true, drag: 4 });
@@ -80,6 +80,8 @@ export class Fx {
     this.burst(x, y, { n: 10 * Math.min(k, 1.6), tex: 'smoke', col: ['#3a2850', '#5a4270'], sp: [30, 170 * k], s0: 0.8 * k, s1: 1.7 * k, add: false, a: 0.7, life: [0.4, 0.8], vr: 2, r: r * 0.3 }); this.burst(x, y, { n: 12, tex: 'dot', col: [col, col2], sp: [80, 420 * k], g: 700, s0: 0.42, life: [0.4, 0.8], drag: 1 });
     this.ring(x, y, r, col); this.shake(5 + 6 * k);
   }
+  /** Fotogramma d'impatto: per un istante il mondo diventa buio e resta solo il colpo. */
+  impact(x: number, y: number, col: string, t = 0.16) { const c = hex(col), a0 = Math.random() * TAU, n = 18, w = Array.from({ length: n }, () => [rand(0.02, 0.07), rand(90, 190)]); this.timedFx(t, (g, _n, k) => { const v = this.s.view, R = v.w; this.gB.fillStyle(0x0a0414, 0.82 * (1 - k * k)).fillRect(v.x - 20, v.y - 20, v.w + 40, v.h + 40); w.forEach(([q, r0], i) => { const a = a0 + (i / n) * TAU; g.fillStyle(i % 3 ? c : 0xffffff, 0.75 * (1 - k)).fillTriangle(x + Math.cos(a) * r0 * (1 + k), y + Math.sin(a) * r0 * (1 + k), x + Math.cos(a - q) * R, y + Math.sin(a - q) * R, x + Math.cos(a + q) * R, y + Math.sin(a + q) * R); }); }); }
   ring(x: number, y: number, r: number, col: string, t = 0.36, w = 11) { const c = hex(col); this.timedFx(t, (a, _n, k) => { const e = easeOut(k); a.lineStyle(w * (1 - k) + 1, c, 1 - k); a.strokeCircle(x, y, r * e); a.lineStyle(w * 0.4 * (1 - k) + 0.6, 0xffffff, 0.8 * (1 - k)); a.strokeCircle(x, y, r * e); }); }
   dust(x: number, y: number, n = 6, dir = 0) { this.burst(x, y - 3, { n, tex: 'smoke', col: [this.s.wd.top, this.s.wd.ground], ang: dir ? (dir > 0 ? -0.25 : Math.PI + 0.25) : -Math.PI / 2, spread: dir ? 0.9 : 3, sp: [30, 130], s0: 0.22, s1: 0.5, add: false, a: 0.6, life: [0.25, 0.5], vr: 2 }); }
   /** Fendente: mezzaluna luminosa che si assottiglia. */

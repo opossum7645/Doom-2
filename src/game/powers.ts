@@ -67,6 +67,23 @@ export function castCombo(s: GameScene, h: Hero, c: Combo) {
     case 'nastro+titano': ts.slice(0, 5).forEach((t, i) => s.later(0.1 + i * 0.05, () => { s.fx.timedFx(0.5, (g, n, k) => { n.lineStyle(5, 0xff5fae, 1 - k).lineBetween(h.x, h.y - 50, t.x, t.y - t.h / 2); g.lineStyle(2, 0xffffff, 1 - k).lineBetween(h.x, h.y - 50, t.x, t.y - t.h / 2); if (!t.dead) t.pull?.(h.x + h.facing * 60, h.y - 90, 0.12); }); s.later(0.55, () => { if (!t.dead) { t.hurt(36 * M, { dir: h.facing, kb: 200, up: 500, src: 'potere', pierce: true, stun: 1, big: true }); s.fx.shake(9); sfx('slam'); } }); })); break;
   }
 }
+/** Marchio: il potere nel primo posto lascia un segno sul terzo colpo della serie. Undici segni, undici modi di combattere. */
+export function mark(s: GameScene, h: Hero, t: Target) {
+  const id = save.loadout[0]; if (!id || id === 'totale' || h.markT > 0) return; h.markT = 0.7; const M = h.dmgMul, f = h.facing, x = t.x, y = t.y - t.h / 2, c = POWERS.find((p) => p.id === id)!.color, hit = (o: Target, d: number, e: object = {}) => { if (!o.dead) o.hurt(d * M, { dir: f, kb: 40, src: 'potere', pierce: true, ...e }); }; s.fx.ring(x, y, 54, c, 0.26, 7);
+  switch (id) {
+    case 'egida': h.shieldT = Math.max(h.shieldT, 0.7); break;
+    case 'tempesta': strike(s, x, s.floorAt(x, t.y), 11 * M, 0.06); break;
+    case 'titano': for (const d of [-1, 1]) s.addZone(new Zone(s, x + d * 20, s.floorAt(x, t.y), { style: 'onda', col: c, vx: d * 420, life: 0.4, dmg: 9 * M, hero: true, w: 40, h: 46, kb: 260, lift: -180 })); break;
+    case 'prisma': s.addZone(new Zone(s, h.x + f * 30, h.y - 50, { style: 'raggio', col: c, life: 0.14, dmg: 9 * M, hero: true, h: 18, len: 420, kb: 60, quiet: true, angle: f > 0 ? 0 : Math.PI })); break;
+    case 'soglia': s.later(0.24, () => { portalFx(s, x - f * 60, y); s.fx.slash(x - f * 40, y, 90, -2, 1.2, f, c, 0.22, 0.5); hit(t, 11); s.fx.hit(x, y, f, c); sfx('swing3'); }); break;
+    case 'nastro': t.pull?.(h.x + f * 70, h.y, 0.55); hit(t, 5, { kb: 0, stun: 0.5 }); s.fx.timedFx(0.2, (g, n, k) => { n.lineStyle(5, 0xff5fae, 1 - k).lineBetween(h.x, h.y - 48, t.x, t.y - t.h / 2); g.lineStyle(2, 0xffffff, 1 - k).lineBetween(h.x, h.y - 48, t.x, t.y - t.h / 2); }); break;
+    case 'orbita': for (const a of [-2.2, -0.95]) s.addShot(new Shot(s, h.x, h.y - 60, Math.cos(a) * 420, Math.sin(a) * 420, { kind: 'moon', col: c, hero: true, dmg: 7 * M, r: 11, homing: 9, life: 1.4, scale: 0.8 })); break;
+    case 'falcata': for (let i = 1; i < 4; i++) s.later(i * 0.06, () => { hit(t, 4); s.fx.slash(t.x, t.y - t.h / 2, 58, rand(-3, 0), rand(1, 3), i % 2 ? 1 : -1, c, 0.14, 0.3); }); break;
+    case 'pistone': hit(t, 7, { kb: 760, up: -200, big: true }); if (t.isBoss) s.boss?.crackAdd(7); s.fx.burst(x, y, { n: 9, tex: 'smoke', col: ['#e8f8ff', '#9fc4d8'], add: false, ang: f > 0 ? 0 : Math.PI, spread: 1, sp: [80, 340], s0: 0.4, s1: 1.1, a: 0.6 }); s.fx.shake(7); break;
+    case 'ora': hit(t, 5, { kb: 0, stun: 1.1 }); s.slowT = Math.max(s.slowT, 0.32); break;
+    case 'nova': for (const o of s.targets()) if (Math.hypot(o.x - x, o.y - o.h / 2 - y) < 150) { o.pull?.(x, t.y, 0.4); hit(o, 7, { kb: 0 }); } s.fx.explode(x, y, 74, c); break;
+  }
+}
 /** Attacco speciale: la Corona. Con tutti i soli rubati diventa Eclissi Totale. */
 export function crownBurst(s: GameScene, h: Hero) {
   const total = save.powers.includes('totale'), R = total ? 520 : 330, M = h.dmgMul; h.inv = Math.max(h.inv, 1); h.castPose = 'raise'; h.castT = 0.5; sfx(total ? 'totale' : 'corona'); s.fx.flash(total ? '#ffffff' : h.skin.glow, 0.5); s.fx.shake(18); s.hitstop = 0.12; s.eclipsePulse = 1;

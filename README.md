@@ -3,6 +3,17 @@
 Arcade platform 2D originale per telefono e computer. Phaser 3, TypeScript, HTML5/CSS, PWA, IndexedDB, Service Worker.
 Gioco originale: personaggi, nomi, mondi, livelli, grafica, musica ed effetti sono creati per questo gioco; tutto è disegnato e sintetizzato dal codice.
 
+
+## Novità della seconda edizione
+- **Sentenza:** i colpi incrinano la guardia del custode; quando cede, Attacco da vicino esegue il colpo di grazia.
+- **Penombra:** la schivata all'ultimo istante rallenta il mondo e potenzia il colpo successivo.
+- **Marchi e Serie:** il potere nel primo posto cambia il terzo colpo; le serie senza subire danni danno premi.
+- **Interventi:** dal quarto mondo gli altri custodi entrano nel duello; colpiti in tempo, vengono respinti.
+- **Tre nemici nuovi** (Giostra, Araldo, Mortaio) e i Campioni, con un tratto speciale.
+- **Sei scene** girate con il motore del gioco, rivedibili in Poteri > Memorie.
+
+Dettagli in `docs/DESIGN.md`.
+
 ## Provarlo
 - `npm install`, poi `npm run dev` (sviluppo), `npm run build` (cartella `dist/`), `npm run build:single` (un solo file HTML in `dist-single/`).
 - `npm test` verifica con la fisica reale che ogni modulo di livello sia superabile con i soli comandi di base.

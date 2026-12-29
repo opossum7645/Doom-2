@@ -72,7 +72,7 @@ export function heroDef(skinId = 'eclisse', flames: string[] = [], tag = ''): Ri
   });
   const pauldron = part(44, 40, 22, 20, (c) => {
     for (let i = 0; i < 7; i++) { c.save(); c.rotate(-0.4 + i * 0.5); cel(c, poly([[-3.6, 6], [0, i % 2 ? 15 : 20], [3.6, 6]]), s.trim, { lw: 1.5, sh: 1, metal: true, y0: 4, y1: 18 }); c.restore(); }
-    cel(c, circ(0, 0, 10.5, 9.6), mix(A, s.trim, 0.12), { sh: 3.4, y0: -11, y1: 11 }); line(c, circ(0, 0, 7.2, 6.4), s.trim, 1.2); shine(c, -3, -4.6, 3, 1.5, 0.55);
+    if (flames.filter(Boolean).length >= 6) for (const [x, y] of [[-9, -7], [0, -12], [9, -7]]) cel(c, poly([[x - 3, y + 4], [x * 1.5, y - 9], [x + 3, y + 4]]), s.trim, { lw: 1.5, sh: 1, metal: true, y0: -20, y1: 0 }); cel(c, circ(0, 0, 10.5, 9.6), mix(A, s.trim, 0.12), { sh: 3.4, y0: -11, y1: 11 }); line(c, circ(0, 0, 7.2, 6.4), s.trim, 1.2); shine(c, -3, -4.6, 3, 1.5, 0.55);
   });
   const up = (col: string) => part(20, 30, 10, 7, (c) => cel(c, limb(16, 11, 9), col, { sh: 2.2, y0: -4, y1: 20 }));
   const thigh = (col: string) => part(26, 40, 13, 9, (c) => cel(c, limb(23, 14, 10), col, { sh: 2.6, y0: -5, y1: 24 }));
@@ -85,7 +85,13 @@ export function heroDef(skinId = 'eclisse', flames: string[] = [], tag = ''): Ri
     cel(c, blob([[-9, -2], [9, -2], [11, 12], [8, 26], [3, 31], [0, 27], [-5, 32], [-10, 22], [-10.5, 10]], 0.8), s.cloth, { sh: 3, rim: s.hem, y0: -4, y1: 34 });
     line(c, new Path2D('M0 1 L0 23'), s.hem, 1.1); neon(c, circ(0, 11, 3.4), s.hem, 1, 2);
   });
-  const halo = part(100, 100, 50, 50, (c) => drawHalo(c, s, flames, 27));
+  const tier = Math.floor(flames.filter(Boolean).length / 3);
+  // Ogni tre soli rubati il corredo cresce: orbita esterna, raggi, lune prigioniere.
+  const halo = part(150, 150, 75, 75, (c) => {
+    if (tier > 1) for (let i = 0; i < 24; i++) { c.save(); c.rotate((i / 24) * TAU); c.fillStyle = rgba(i % 2 ? s.hem : s.glow, 0.75); c.fill(poly([[-1.7, -35], [0, -(i % 2 ? 42 : 40 + tier * 5)], [1.7, -35]])); c.restore(); }
+    if (tier > 0) { line(c, circ(0, 0, 36), INK, 3.6); line(c, circ(0, 0, 36), s.trim, 1.9); for (let i = 0; i < tier * 3; i++) { const a = -1.57 + ((i - (tier * 3 - 1) / 2) * 0.42), x = Math.cos(a) * 36, y = Math.sin(a) * 36; cel(c, circ(x, y, 4), '#1b1030', { lw: 1.4, sh: 1.2, light: s.glow, rim: s.hem }); } }
+    drawHalo(c, s, flames, 27);
+  });
   const core = part(44, 44, 22, 22, (c) => glow(c, 0, 0, 20, '#ffffff', 0.9), 1);
   const def = humanoid('hero-' + s.id + tag, 100, { hip: 48, torso: 33, shX: 16, shY: 28, arm: 15, leg: 22, hipX: 5.5, headX: 2, headY: -34 }, {
     torso, head, arm1: up(mix(A, '#0d0718', 0.25)), arm2: gauntlet(s, false), farm1: up(D), farm2: gauntlet(s, true),

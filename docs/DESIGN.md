@@ -27,3 +27,44 @@ nomi, sagome, costumi, mondi, musica e storia sono creazioni nuove.
 dipinta a runtime su canvas ad alta risoluzione e animata con scheletri 2D, audio WebAudio sintetizzato,
 IndexedDB, service worker. Fisica scritta ad hoc e separata da Phaser, così la completabilità dei livelli
 è verificabile con un test automatico che gioca davvero la fisica del gioco.
+
+---
+
+# Seconda edizione
+
+## Ruoli dei custodi
+| Custode | Ruolo | Come combatte | Mondo | Oggetto simbolo |
+|---|---|---|---|---|
+| Bastiana | La guardiana | protegge, para, contrattacca | città di porto fortificata | la porta che usa come scudo |
+| Tamburante | Il signore del tuono | comanda fulmini e ritmo | cattedrale fra i temporali | i cinque tamburi |
+| Orogante | Il colosso | peso, salti, onde d’urto | canyon vivo | il bosco sulla schiena |
+| Madama Volterra | La mente | bombarda dall’alto con ciò che inventa | officina che si costruisce da sola | la capsula a elica |
+| Origamo | Il mago | portali, copie, spazio piegato | biblioteca di carta | il sigillo acceso |
+| Nastria | L’acrobata | oscilla, rimbalza, provoca | circo sospeso nel vuoto | il nastro e il cerchio |
+| Cometa | La viaggiatrice del cielo | tuffi, stelle, raggi | anelli di un pianeta | la chioma di fuoco |
+| Dama Falena | La lama nella notte | sparisce, taglia, semina polvere | corte di lanterne | i ventagli |
+| Capitan Morsa | Il veterano | para, spara, stringe | cantiere nel ghiaccio | la chela di granchio |
+| Clessidra | La padrona del tempo | rallenta, ripete, anticipa | deserto di orologi | le lancette |
+| Mawra | La divoratrice di mondi | risucchia, schiaccia, evoca | cimitero di stelle | le fauci |
+| Zenit | Il sole che li contiene tutti | usa le mosse degli altri undici | trono senza notte | la corona di dodici soli |
+
+Regola: si deve capire il ruolo dalla sagoma, dall'emblema e dalla prima mossa. L'emblema compare sulla carta del mondo e nella presentazione.
+
+## Nemici
+| Tipo | Compito | Come si batte |
+|---|---|---|
+| Fante, tiratore, volante, saltatore, torretta | le basi: vicino, lontano, alto, dall'alto, fisso | |
+| Scudiero | para davanti | aggirarlo o colpo pesante |
+| Bomba | corre ed esplode | colpirla da lontano |
+| Giostra | carica in linea retta | farla sbattere: resta stordita |
+| Araldo | dimezza i danni ai compagni | eliminarlo per primo |
+| Mortaio | colpisce dove stai andando | cambiare direzione |
+| Campioni | furente (veloce), di ferro (non arretra), vendicativo (scoppia dopo la morte) | |
+
+## Regole del combattimento
+- **Penombra:** schivata negli ultimi istanti. Mondo rallentato, corona ed energia, colpo successivo x1,8.
+- **Sentenza:** i colpi incrinano la guardia del custode; quando cede, Attacco da vicino esegue il colpo di grazia.
+- **Marchio:** il potere nel primo posto modifica il terzo colpo della serie.
+- **Serie:** ogni 15 colpi senza subirne, corona, energia e scintille.
+- **Interventi:** a ogni cambio di fase entra un altro custode (dal quarto mondo). Colpito prima dell'attacco, viene respinto.
+- **Colpo maestro:** una volta sola, all'ultima fase, con preavviso lungo e grande apertura finale.

@@ -4,7 +4,7 @@ import { sfx } from '../core/audio';
 import { TILE } from '../sim/physics';
 import type { GameScene } from './scene';
 
-export interface HitOpt { dir?: number; kb?: number; up?: number; src?: 'mischia' | 'potere' | 'dardo' | 'corona'; pierce?: boolean; stun?: number; big?: boolean }
+export interface HitOpt { dir?: number; kb?: number; up?: number; src?: 'mischia' | 'potere' | 'dardo' | 'corona' | 'sentenza'; pierce?: boolean; stun?: number; big?: boolean }
 /** Qualsiasi cosa colpibile dal protagonista. */
 export interface Target { x: number; y: number; w: number; h: number; dead: boolean; isBoss?: boolean; hurt(dmg: number, o: HitOpt): number; pull?(x: number, y: number, k: number): void; stunFor?(t: number): void }
 

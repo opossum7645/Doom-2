@@ -10,7 +10,7 @@ import { COMBO_WINDOW, comboOf, POWERS, powerById } from '../data/powers';
 import { makeBody, makeMove, HERO, stepHero, TILE, type MoveInput } from '../sim/physics';
 import { airborne, locomotion } from './anim';
 import { Cape } from './cape';
-import { castPower, castCombo, crownBurst } from './powers';
+import { castPower, castCombo, crownBurst, mark } from './powers';
 import { Shot, type Target } from './entities';
 import type { GameScene } from './scene';
 
@@ -19,7 +19,7 @@ export class Hero {
   b; m = makeMove(); rig: Rig; cape: Cape; alive = true; maxHp: number; hp: number; maxEn: number; en: number; crown = 0; t = 0; ph = 0;
   inv = 0; hurtT = 0; atk = 0; atkT = 0; atkBuf = 0; combo = 0; comboT = 0; atkHit = new Set<Target>(); charge = 0; plunge = false; castT = 0; castPose = ''; land = 0; flip = 0;
   shieldT = 0; strT = 0; beamT = 0; totalT = 0; zipT = 0; zip = { x: 0, y: 0, tg: null as Target | null }; orbs: { a: number; hit: Map<Target, number> }[] = []; orbT = 0; cds: Record<string, number> = {}; lastCast = ''; lastCastT = 0; stealFree = 0;
-  safe = { x: 0, y: 0 }; script: { x: number } | null = null; pose = ''; wx = 0; skin; eyeCol: number; eyeT = 0; eyeTmp = 0; power = 1; hits = 0; god = false;
+  safe = { x: 0, y: 0 }; script: { x: number } | null = null; pose = ''; wx = 0; skin; eyeCol: number; eyeT = 0; eyeTmp = 0; power = 1; hits = 0; god = false; markT = 0; perfT = 0; reflexT = 0; serie = 0; serieT = 0; serieMax = 0; serieGap = 0;
   constructor(public s: GameScene, x: number, y: number) {
     this.b = makeBody(x, y, HERO.w, HERO.h); this.skin = SKINS.find((k) => k.id === save.skin) ?? SKINS[0];
     const def = heroDef(this.skin.id, POWERS.map((p) => (save.powers.includes(p.id) ? p.color : '')), '-' + save.powers.length); const cg = s.add.graphics().setDepth(39);
@@ -32,11 +32,14 @@ export class Hero {
   touch(x: number, y: number, w: number, h: number) { const b = this.box(); return this.alive && b.x < x + w && b.x + b.w > x && b.y < y + h && b.y + b.h > y; }
   get dmgMul() { return this.power * (this.strT > 0 ? 1.5 : 1) * (this.totalT > 0 ? 1.6 : 1); }
   gainCrown(v: number) { if (this.totalT > 0) return; const was = this.crown; this.crown = clamp(this.crown + v * (1 + lvl('corona') * 0.2), 0, 1); if (was < 1 && this.crown >= 1) { sfx('chime'); bus.emit('crown'); } }
-  dealt(d: number) { this.gainCrown(d / 520); }
+  dealt(d: number) { this.gainCrown(d / 520); this.serieT = 2.8; if (this.serieGap > 0) return; this.serieGap = 0.045; this.serie++; this.serieMax = Math.max(this.serieMax, this.serie); if (this.serie % 15 === 0) { this.gainCrown(0.07); this.en = Math.min(this.maxEn, this.en + 8); save.sparks += 5; this.s.sparksGot += 5; sfx('serie'); bus.emit('serie', this.serie); } }
+  /** Schivata perfetta: il colpo passa attraverso l'ombra, il mondo rallenta e il prossimo fendente pesa quasi il doppio. */
+  private perfect() { const s = this.s; this.perfT = 0.7; this.reflexT = 1.6; s.penT = 0.5; this.inv = Math.max(this.inv, 0.45); this.gainCrown(0.1); this.en = Math.min(this.maxEn, this.en + 12); this.m.dodgeCd = Math.min(this.m.dodgeCd, 0.12); s.boss?.crackAdd(12); s.fx.ring(this.x, this.y - 44, 150, this.skin.glow, 0.4, 14); s.fx.burst(this.x, this.y - 44, { n: 18, tex: 'streak', col: [this.skin.glow, this.skin.hem], sp: [120, 420], s0: 0.7, stretch: true, life: [0.25, 0.5] }); s.fx.text(this.x, this.y - 112, 'penombra', this.skin.glow, 1.25); sfx('penombra'); vibrate([12, 30, 12]); bus.emit('perfect'); }
 
-  hurt(dmg: number, dir: number, pit = false): boolean {
+  hurt(dmg: number, dir: number, pit = false, soft = false): boolean {
+    if (!pit && !soft && this.alive && this.s.state === 'play' && this.perfT <= 0 && this.m.dodge > HERO.dodgeT - 0.19) this.perfect();
     if (!this.alive || this.s.state !== 'play') return false; if (!pit && (this.inv > 0 || this.m.dodge > 0 || this.god)) return false;
-    dmg = Math.round(dmg * FOE_DMG[save.settings.diff] * (this.totalT > 0 ? 0.5 : 1)); if (!this.god) this.hp -= dmg; this.hits++; this.inv = 1.05; this.hurtT = 0.26; this.atk = 0; this.charge = 0; this.beamT = 0; this.zipT = 0; this.plunge = false;
+    dmg = Math.round(dmg * FOE_DMG[save.settings.diff] * (this.totalT > 0 ? 0.5 : 1)); if (!this.god) this.hp -= dmg; this.hits++; this.serie = 0; this.serieT = 0; this.reflexT = 0; this.inv = 1.05; this.hurtT = 0.26; this.atk = 0; this.charge = 0; this.beamT = 0; this.zipT = 0; this.plunge = false;
     if (!pit) { this.b.vx = dir * 330; this.b.vy = -270; } this.rig.flash = 0.09; this.s.hitstop = 0.07; this.s.fx.shake(9); this.s.fx.flash('#ff3355', 0.2); this.s.fx.hit(this.x, this.y - 44, dir, '#ff5f7a', true); this.s.fx.text(this.x, this.y - 104, '-' + dmg, '#ff8a9a'); sfx('hurt'); vibrate(45); bus.emit('hurt');
     if (this.hp <= 0) { this.hp = 0; this.die(); } return true;
   }
@@ -45,7 +48,8 @@ export class Hero {
 
   update(dt: number) {
     if (!this.alive) return; const s = this.s, b = this.b, play = s.state === 'play'; this.t += dt;
-    for (const k of ['inv', 'hurtT', 'castT', 'shieldT', 'strT', 'comboT', 'lastCastT', 'eyeT', 'land', 'stealFree'] as const) this[k] = Math.max(0, this[k] - dt);
+    for (const k of ['inv', 'hurtT', 'castT', 'shieldT', 'strT', 'comboT', 'lastCastT', 'eyeT', 'land', 'stealFree', 'markT', 'perfT', 'reflexT', 'serieT', 'serieGap'] as const) this[k] = Math.max(0, this[k] - dt);
+    if (this.serieT <= 0) this.serie = 0;
     const cdk = this.totalT > 0 ? 6 : 1; for (const k in this.cds) this.cds[k] = Math.max(0, this.cds[k] - dt * cdk);
     this.en = Math.min(this.maxEn, this.en + dt * (5 + lvl('energia') * 1.2 + (this.totalT > 0 ? 40 : 0) + (s.slowT > 0 && this.lv('ora') > 1 ? 12 : 0)));
     if (this.totalT > 0) { this.totalT -= dt; if (this.lv('totale') > 1) this.hp = Math.min(this.maxHp, this.hp + dt * 5); if (Math.random() < 0.5) s.fx.burst(this.x, this.y - 45, { n: 1, tex: 'streak', col: POWERS[(Math.random() * 11) | 0].color, r: 34, ang: -1.57, spread: 0.3, sp: [120, 320], s0: 0.6, stretch: true }); if (this.totalT <= 0) this.eyeT = 0; }
@@ -83,12 +87,12 @@ export class Hero {
 
   /* ── combattimento ── */
   private combat(dt: number, down: boolean) {
-    const b = this.b, tap = input.take('attack'), hold = input.held('attack'); if (tap) this.atkBuf = 0.18; this.atkBuf -= dt;
+    const b = this.b, tap = input.take('attack'), hold = input.held('attack'); if (tap) this.atkBuf = 0.2; this.atkBuf -= dt; if (this.atkBuf > 0 && this.canJudge()) { this.atkBuf = 0; this.charge = 0; this.atk = 0; this.plunge = false; this.s.sentence(); return; }
     if (hold && !this.atk && this.beamT <= 0) { const was = this.charge; this.charge += dt; if (was < 0.42 && this.charge >= 0.42) { sfx('chime'); this.s.fx.ring(this.x, this.y - 50, 40, this.skin.glow, 0.25, 6); } if (this.charge > 0.2 && Math.random() < 0.6) { const p = this.rig.at('armF2', 0, 18); this.s.fx.burst(p.x + rand(-50, 50), p.y + rand(-50, 50), { n: 1, col: this.skin.glow, sp: [0, 20], s0: 0.4, life: [0.2, 0.3], to: () => this.rig.at('armF2', 0, 18) }); } }
     else if (!hold) { if (this.charge >= 0.42) this.lance(); this.charge = 0; }
     if (this.atkBuf > 0 && this.beamT <= 0 && this.zipT <= 0 && this.castT <= 0 && !this.plunge) {
       if (!b.grounded && down) { this.plunge = true; this.atk = 0; this.atkBuf = 0; sfx('swing3'); }
-      else if (!this.atk || this.atkT > (this.atk === 3 ? 0.3 : 0.17)) { this.combo = this.comboT > 0 ? (this.combo % 3) + 1 : 1; this.atk = this.combo; this.atkT = 0; this.atkBuf = 0; this.comboT = 0.62; this.atkHit.clear(); const ax = input.x(); if (ax) this.m.facing = sign(ax); if (b.grounded) b.vx = this.facing * (this.atk === 3 ? 330 : 210); else b.vy = Math.min(b.vy, 40); sfx(this.atk === 3 ? 'swing3' : 'swing'); this.swingFx(); }
+      else if (!this.atk || this.atkT > (this.atk === 3 ? 0.3 : 0.17)) { this.combo = this.comboT > 0 ? (this.combo % 3) + 1 : 1; this.atk = this.combo; this.atkT = 0; this.atkBuf = 0; this.comboT = 0.62; this.atkHit.clear(); const ax = input.x(); if (ax) this.m.facing = sign(ax); const gap = this.assist(!ax); if (b.grounded) b.vx = this.facing * (this.atk === 3 ? 330 : 210) * (gap > 74 && gap < 180 ? 1.7 : 1); else b.vy = Math.min(b.vy, 40); sfx(this.atk === 3 ? 'swing3' : 'swing'); this.swingFx(); }
     }
     if (this.atk) {
       this.atkT += dt; const big = this.atk === 3, a0 = 0.04, a1 = big ? 0.2 : 0.13;
@@ -97,13 +101,17 @@ export class Hero {
     if (input.take('crown')) { if (this.crown >= 1 && this.totalT <= 0) { this.crown = 0; crownBurst(this.s, this); } else if (this.totalT <= 0) sfx('deny'); }
     for (let k = 0; k < 4; k++) if (input.take(('p' + k) as 'p0')) this.cast(k);
   }
+  /** Aiuto alla mira: senza direzione premuta il re si volta verso il nemico più vicino; restituisce la distanza dal bersaglio davanti. */
+  private assist(turn: boolean) { let front = 1e4, back = 1e4; for (const t of this.s.targets()) { if (t.dead || Math.abs(t.y - t.h / 2 - (this.y - 42)) > 100) continue; const d = Math.abs(t.x - this.x) - t.w / 2; if (sign(t.x - this.x) === this.facing) front = Math.min(front, d); else back = Math.min(back, d); } if (turn && back < 110 && front > 170) { this.m.facing = -this.facing; front = back; } return front; }
+  /** La Sentenza è possibile quando il custode ha la guardia spezzata e il re gli è vicino. */
+  canJudge() { const b = this.s.boss; return !!b && b.broken && !b.dead && this.s.state === 'play' && Math.abs(b.x - this.x) < b.w / 2 + 130 && Math.abs(b.y - this.y) < 170; }
   private swingFx() { const s = this.s, x = this.x + this.facing * 16, y = this.y - 46, c = this.strT > 0 ? '#ffb03a' : this.skin.hem, k = this.strT > 0 ? 1.25 : 1; if (this.atk === 1) s.fx.slash(x, y, 80 * k, -1.9, 1.05, this.facing, c); else if (this.atk === 2) s.fx.slash(x, y, 84 * k, 1.5, -1.35, this.facing, c); else s.fx.slash(x, y - 8, 112 * k, -2.5, 1.35, this.facing, c, 0.28, 0.55); }
   private strike(big: boolean) {
     const s = this.s, k = this.strT > 0 ? 1.2 : 1, W = (big ? 118 : 88) * k, H = (big ? 124 : 96) * k, x0 = this.facing > 0 ? this.x - 14 : this.x + 14 - W, y0 = this.y - 46 - H / 2;
     for (const t of s.targets()) {
       if (t.dead || this.atkHit.has(t) || t.x + t.w / 2 < x0 || t.x - t.w / 2 > x0 + W || t.y < y0 || t.y - t.h > y0 + H) continue; this.atkHit.add(t);
-      const d = t.hurt((big ? 19 : 11) * this.dmgMul, { dir: this.facing, kb: big ? 420 : 150, up: big ? -260 : !this.b.grounded ? -120 : 0, src: 'mischia', big }); const hx = clamp(this.x + this.facing * 58, t.x - t.w / 2, t.x + t.w / 2), hy = clamp(this.y - 48, t.y - t.h + 8, t.y - 8);
-      if (d > 0) { s.fx.hit(hx, hy, this.facing, this.skin.glow, big); s.hitstop = Math.max(s.hitstop, big ? 0.085 : 0.045); s.fx.shake(big ? 7 : 3); sfx(big ? 'crit' : 'hit'); vibrate(big ? 22 : 9); this.en = Math.min(this.maxEn, this.en + (big ? 5 : 3)); if (!this.b.grounded) this.b.vy = Math.min(this.b.vy, -140); if (this.totalT > 0) s.sunStrike(t.x, t.y); } else { this.b.vx = -this.facing * 260; }
+      const rx = this.reflexT > 0; const d = t.hurt((big ? 19 : 11) * this.dmgMul * (rx ? 1.8 : 1), { dir: this.facing, kb: big ? 420 : 150, up: big ? -260 : !this.b.grounded ? -120 : 0, src: 'mischia', big }); const hx = clamp(this.x + this.facing * 58, t.x - t.w / 2, t.x + t.w / 2), hy = clamp(this.y - 48, t.y - t.h + 8, t.y - 8);
+      if (d > 0) { if (rx) { this.reflexT = 0; s.boss && t.isBoss && s.boss.crackAdd(8); s.fx.impact(hx, hy, this.skin.glow, 0.1); sfx('riflesso'); s.hitstop = 0.11; } if (big) mark(s, this, t); s.fx.hit(hx, hy, this.facing, this.skin.glow, big || rx); s.hitstop = Math.max(s.hitstop, big ? 0.085 : 0.045); s.fx.shake(big ? 7 : 3); sfx(big ? 'crit' : 'hit'); vibrate(big ? 22 : 9); this.en = Math.min(this.maxEn, this.en + (big ? 5 : 3)); if (!this.b.grounded) this.b.vy = Math.min(this.b.vy, -140); if (this.totalT > 0) s.sunStrike(t.x, t.y); } else { this.b.vx = -this.facing * 260; }
     }
     for (const p of s.shots) if (!p.hero && !p.o.hard && !p.o.big && p.x > x0 && p.x < x0 + W && p.y > y0 && p.y < y0 + H) { if (p.o.boom) { p.vx = this.facing * 620; p.vy = -120; p.o = { ...p.o, hero: true, dmg: 24 * this.power }; p.hit.clear(); sfx('clang'); } else { p.kill(); sfx('hit'); this.gainCrown(0.01); } }
     s.smash(x0, y0, W, H, this.strT > 0);
@@ -116,7 +124,7 @@ export class Hero {
     const p = powerById(id); if (id === 'orbita' && this.orbs.length) { castPower(this.s, this, id, true); return; }
     const free = this.stealFree > 0 && id === 'falcata'; if (!free && (this.cds[id] ?? 0) > 0) { bus.emit('nope', slot); return; } if (this.en < p.cost && this.totalT <= 0) { bus.emit('nope', slot); sfx('deny'); return; }
     if (this.totalT <= 0) this.en -= p.cost; this.cds[id] = p.cd; this.atk = 0; this.charge = 0; this.plunge = false; const ax = input.x(); if (ax) this.m.facing = sign(ax); sfx(id); vibrate(18); this.eyeT = 0.8; this.eyeTmp = hex(p.eye);
-    castPower(this.s, this, id, false); if (this.s.tutorial) bus.emit('did', id);
+    this.s.callShade(POWERS.findIndex((q) => q.id === id), p.color); castPower(this.s, this, id, false); if (this.s.tutorial) bus.emit('did', id);
     const c = this.lastCastT > 0 && this.lastCast !== id ? comboOf(this.lastCast, id) : undefined; if (c) { castCombo(this.s, this, c); this.lastCast = ''; this.lastCastT = 0; } else { this.lastCast = id; this.lastCastT = COMBO_WINDOW; }
   }
   private zipStep(dt: number) {

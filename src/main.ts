@@ -8,6 +8,7 @@ import { playMusic, unlockAudio } from './core/audio';
 import { loadSave, save } from './core/save';
 import { bus } from './core/bus';
 import { GameScene } from './game/scene';
+import { CineScene } from './game/cinema';
 import { Hud } from './ui/hud';
 import { Screens } from './ui/screens';
 
@@ -24,12 +25,12 @@ async function boot() {
   const s0 = size(), game = new Phaser.Game({ type: Phaser.AUTO, parent: box, width: s0.w * dpr(), height: s0.h * dpr(), backgroundColor: '#160d22', scale: { mode: Phaser.Scale.NONE, zoom: 1 / dpr() }, audio: { noAudio: true }, banner: false, input: { keyboard: false, mouse: false, touch: false }, render: { antialias: true, powerPreference: 'high-performance', maxTextures: 8 }, fps: { smoothStep: true } });
   const fit = () => { const s = size(), d = dpr(); game.scale.setZoom(1 / d); game.scale.resize(s.w * d, s.h * d); }; let rt = 0; const later = () => { cancelAnimationFrame(rt); rt = requestAnimationFrame(fit); }; addEventListener('resize', later); addEventListener('orientationchange', () => setTimeout(fit, 250)); bus.on('quality', fit); new ResizeObserver(later).observe(box);
   const TS = 'title'; let cur: string | null = null; const scene = () => (cur ? (game.scene.getScene(cur) as GameScene) : null);
-  const swap = (k: string, d?: object) => { input.blocked = false; input.reset(); for (const s of ['game', TS]) if (game.scene.isActive(s) || game.scene.isPaused(s)) game.scene.stop(s); cur = k; game.scene.start(k, d); };
+  const swap = (k: string, d?: object) => { input.blocked = false; input.reset(); setTimeout(() => { for (const s of ['game', TS, 'cine']) if (game.scene.isActive(s) || game.scene.isPaused(s)) game.scene.stop(s); cur = k; game.scene.start(k, d); }, 0); }; // mai a metà di un fotogramma
   const host = {
-    play(stage: number, resume = false) { const c = resume && save.current?.stage === stage ? save.current : null; swap('game', { stage, check: c?.check, frags: c?.frags, time: c?.time }); }, title() { swap(TS); playMusic(Math.floor(Math.min(35, save.unlocked) / 3), 'menu'); }, scene, pause(v: boolean) { const s = scene(); if (s) s.paused = v; if (!v) input.reset(); },
+    play(stage: number, resume = false) { const c = resume && save.current?.stage === stage ? save.current : null; swap('game', { stage, check: c?.check, frags: c?.frags, time: c?.time }); }, film(n: number) { swap('cine', { film: n }); }, title() { swap(TS); playMusic(Math.floor(Math.min(35, save.unlocked) / 3), 'menu'); }, scene, pause(v: boolean) { const s = scene(); if (s) s.paused = v; if (!v) input.reset(); },
   };
   const hud = new Hud(ui, () => { if (scene()?.state === 'play') scr.pause(); }), scr: Screens = new Screens(ui, host, hud); scr.bindSettings(); hud.style();
-  game.events.once('ready', () => { game.scene.add('game', GameScene, false); const t = new TitleScene(); (t as any).sys.settings.key = TS; game.scene.add(TS, t, false); host.title(); scr.show('title'); avvio?.ok(); const b = document.getElementById('boot')!; setTimeout(() => { b.style.opacity = '0'; setTimeout(() => b.remove(), 500); }, 120); });
+  game.events.once('ready', () => { game.scene.add('game', GameScene, false); const t = new TitleScene(); (t as any).sys.settings.key = TS; game.scene.add(TS, t, false); const f = new CineScene(); (f as any).sys.settings.key = 'cine'; game.scene.add('cine', f, false); host.title(); scr.show('title'); avvio?.ok(); const b = document.getElementById('boot')!; setTimeout(() => { b.style.opacity = '0'; setTimeout(() => b.remove(), 500); }, 120); });
   bindKeyboard(() => { unlockAudio(); bus.emit('key'); }); addEventListener('pointerdown', unlockAudio, true); addEventListener('contextmenu', (e) => e.preventDefault()); addEventListener('gesturestart', (e) => e.preventDefault()); addEventListener('touchmove', (e) => { if (!(e.target as HTMLElement).closest?.('.scr')) e.preventDefault(); }, { passive: false });
   if (import.meta.env.DEV || location.hash === '#prova') Object.assign(window, { __g: { game, host, scr, hud, scene, get save() { return save; }, input, bus } });
   if ('serviceWorker' in navigator && import.meta.env.PROD && import.meta.env.MODE !== 'single' && location.protocol.startsWith('http')) navigator.serviceWorker.register('./sw.js').catch(() => {});
