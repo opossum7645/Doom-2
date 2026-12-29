@@ -21,7 +21,7 @@ const open = () => new Promise<IDBDatabase>((ok, no) => {
 });
 export async function loadSave() {
   let d: any = null;
-  try { db = await open(); d = await new Promise((ok, no) => { const q = db!.transaction(ST).objectStore(ST).get(KEY); q.onsuccess = () => ok(q.result); q.onerror = () => no(q.error); }); storage = 'IndexedDB'; } catch { db = null; }
+  try { db = await open(); d = await new Promise((ok, no) => { const q = db!.transaction(ST).objectStore(ST).get(KEY); q.onsuccess = () => ok(q.result); q.onerror = () => no(q.error); setTimeout(() => no(new Error('attesa')), 2500); }); storage = 'IndexedDB'; } catch { db = null; }
   let l: any = null; try { l = JSON.parse(localStorage.getItem(DB) || 'null'); if (!db) storage = 'localStorage'; } catch { /* spazio non disponibile */ }
   // la copia più recente vince: localStorage è sincrono e sopravvive alla chiusura improvvisa
   if (l && (!d || (l.stamp ?? 0) > (d.stamp ?? 0))) d = l;

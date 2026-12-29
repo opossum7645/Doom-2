@@ -7,13 +7,10 @@ Gioco originale: personaggi, nomi, mondi, livelli, grafica, musica ed effetti so
 - `npm install`, poi `npm run dev` (sviluppo), `npm run build` (cartella `dist/`), `npm run build:single` (un solo file HTML in `dist-single/`).
 - `npm test` verifica con la fisica reale che ogni modulo di livello sia superabile con i soli comandi di base.
 
-## Pubblicazione automatica
-Ogni modifica su `main` viene verificata (test e build) e, se tutto passa, pubblicata con GitHub Pages su
-**https://opossum7645.github.io/Doom-2/**
-
-Da attivare una sola volta:
-1. **Settings > Pages**, alla voce **Source** scegli **GitHub Actions**.
-2. **Actions > Verifica e pubblica > Run workflow**.
+## Pubblicazione
+Il gioco è online su **https://opossum7645.github.io/Doom-2/** e funziona con entrambe le modalità di **Settings > Pages > Source**:
+- **Deploy from a branch** (`main`, `/ (root)`): GitHub serve il gioco compilato che si trova nella radice (`index.html`, `assets/`, `icons/`, `sw.js`). Dopo una modifica ai sorgenti esegui `npm run pubblica` e carica anche quei file, che non vanno modificati a mano.
+- **GitHub Actions**: a ogni modifica su `main` il sito viene ricompilato e pubblicato da solo, se i test passano.
 
 ## Installarlo sul telefono
 1. Apri l'indirizzo qui sopra dal telefono.
@@ -36,6 +33,8 @@ In alternativa a Pages, il contenuto di `dist/` funziona su qualsiasi hosting st
 
 ## Prove automatiche
 Con Playwright disponibile e `npx vite --port 5199` avviato: `node tools/levels.cjs 0,1`, `node tools/ambush.cjs 4 3`, `node tools/bosses.cjs 0,1`, `node tools/powers.cjs`, `node tools/buttons.cjs`. `tools/e2e.cjs` usa invece la build (`npx vite preview --port 5210`).
+
+`node tools/avvio.cjs` prova l'avvio del sito pubblicato in condizioni sfavorevoli (senza rete, telefoni meno recenti, archivio bloccato, file mancanti).
 
 ## Struttura
 `src/data` contenuti (mondi, moduli dei livelli, poteri, aspetti) · `src/sim` fisica e livelli, senza Phaser · `src/art` grafica disegnata su canvas · `src/game` scena, eroe, nemici, custodi, poteri, effetti · `src/ui` menu, HUD e tasti · `src/core` salvataggi, audio, input · `tools` prove automatiche (richiedono Playwright).

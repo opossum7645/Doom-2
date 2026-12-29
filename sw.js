@@ -1,0 +1,6 @@
+const V="soli-254a57db35",F=["./","./assets/alegreya-sans-latin-500-normal-CI8wLRgG.woff2","./assets/alegreya-sans-latin-700-normal-CLfiacEI.woff2","./assets/alegreya-sans-latin-800-normal-CfQSeeeE.woff2","./assets/alegreya-sans-latin-900-normal-C5_-Wv2v.woff2","./assets/grenze-gotisch-latin-600-normal-DCD3dvFd.woff2","./assets/grenze-gotisch-latin-700-normal-g6QHxihQ.woff2","./assets/index-BgtDzi7f.css","./assets/index-htKQTSY6.js","./icons/icon-180.png","./icons/icon-192.png","./icons/icon-512.png","./icons/maskable-512.png","./index.html","./manifest.webmanifest"];
+self.addEventListener('install',e=>e.waitUntil(caches.open(V).then(c=>c.addAll(F.map(u=>new Request(u,{cache:'reload'})))).then(()=>self.skipWaiting())));
+self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x.startsWith('soli-')&&x!==V).map(x=>caches.delete(x)))).then(()=>self.clients.claim())));
+self.addEventListener('fetch',e=>{const r=e.request;if(r.method!=='GET'||new URL(r.url).origin!==location.origin)return;
+ if(r.mode==='navigate'){e.respondWith(fetch(r).then(x=>x.ok?x:Promise.reject()).catch(()=>caches.match('./',{ignoreSearch:true,ignoreVary:true})));return}
+ e.respondWith(caches.match(r,{ignoreSearch:true,ignoreVary:true}).then(x=>x||fetch(r)))});

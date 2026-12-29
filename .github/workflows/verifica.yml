@@ -6,9 +6,12 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+  pages: read
 jobs:
   verifica:
     runs-on: ubuntu-latest
+    outputs:
+      modo: ${{ steps.pages.outputs.modo }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -18,19 +21,25 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: npm run build
+      - name: Il sito nella radice corrisponde ai sorgenti?
+        run: |
+          node tools/pubblica.mjs
+          if [ -n "$(git status --porcelain)" ]; then echo "::warning::Il gioco compilato nella radice non è aggiornato: esegui npm run pubblica e carica il risultato."; fi
+      - id: pages
+        name: Modalità di Pages
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: echo "modo=$(gh api repos/$GITHUB_REPOSITORY/pages -q .build_type 2>/dev/null || echo spento)" | tee -a "$GITHUB_OUTPUT"
       - uses: actions/upload-pages-artifact@v5
         if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
         with:
           path: dist
 
-  # Parte solo se la verifica passa. Con Pages spento viene saltata a ogni push,
-  # mentre l'avvio manuale ("Run workflow") prova sempre a pubblicare.
+  # Con "Deploy from a branch" è GitHub a servire il gioco compilato dalla radice.
+  # Con "GitHub Actions" lo pubblica questo passaggio, solo se la verifica è riuscita.
   pubblica:
     needs: verifica
-    if: >-
-      github.ref == 'refs/heads/main' &&
-      (github.event_name == 'workflow_dispatch' ||
-      (github.event_name == 'push' && github.event.repository.has_pages))
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && needs.verifica.outputs.modo == 'workflow'
     runs-on: ubuntu-latest
     permissions:
       pages: write
