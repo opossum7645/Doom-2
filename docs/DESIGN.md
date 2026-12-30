@@ -108,9 +108,11 @@ Il doppio tocco del sistema (lente, selezione, ingrandimento) è annullato ovunq
 # Quinta edizione
 
 ## Equilibrio
-Il colpo base vale 7 (era 11) e cresce del 3% a grado, oltre che con i miglioramenti: all'inizio un fante cade in quattro colpi. I custodi partono da 1700 di vita e arrivano a 15000; oltre il livello di miglioramento previsto per quel mondo la loro tempra segue chi gioca per metà, così migliorare serve sempre ma non cancella il duello.
+La serie ha un ritmo più pesato: tre colpi in 0,7 secondi (prima 0,5), quattro in 1,2 (prima 0,85). Ogni colpo pesa un po' di più, ma al secondo si fa circa il 15-25% di danno in meno. Il quarto colpo vale tre volte il primo: finire la serie conviene, il lancio del Disco (17 all'andata, 11 al ritorno) serve per la distanza e non la sostituisce. Il comando si può dare in anticipo di 0,28 secondi, così il ritmo più lento non perde tocchi. Le braci si riempiono alla stessa velocità di prima.
 
-L'obiettivo è due o tre tentativi in media per custode. Si misura con un giocatore automatico di riflessi mediocri: `tools/bosses.cjs 0,1 20 1 serie` conta i tentativi di fila fino alla vittoria, `tara` traccia la probabilità di vincere al variare della forza. È una stima, non sostituisce le prove con persone.
+Bastiana è il duello d'apprendimento: 1100 di vita, colpi leggeri, preavvisi più lunghi e respinta solo dopo dodici colpi. Dal secondo custode si sale, fino a 11900 per Zenit; oltre il livello di miglioramento previsto per quel mondo la loro tempra segue chi gioca per metà, così migliorare serve sempre ma non cancella il duello.
+
+L'obiettivo è due o tre tentativi in media per custode, tranne il primo, che un giocatore attento batte subito. Si misura con un giocatore automatico di riflessi mediocri: `tools/bosses.cjs 0,1 20 1 serie` conta i tentativi di fila fino alla vittoria, `tara` traccia la probabilità di vincere al variare della forza. È una stima, non sostituisce le prove con persone.
 
 ## Non si vince martellando
 Sette colpi ravvicinati (tre contro chi sfugge di più) a un custode che non è scoperto lo portano alla respinta: segno rosso, poi un'onda attorno a lui. Quando è scoperto si può insistere.

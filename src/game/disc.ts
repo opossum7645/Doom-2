@@ -11,14 +11,14 @@ import type { Hero } from './hero';
  */
 export interface Move { dur: number; a0: number; a1: number; next: number; dmg: number; w: number; h: number; ox: number; oy: number; kb: number; up: number; stop: number; lunge: number; big?: boolean }
 export const MOVES: Record<string, Move> = {
-  uno: { dur: 0.25, a0: 0.035, a1: 0.13, next: 0.15, dmg: 7, w: 112, h: 92, ox: 44, oy: -44, kb: 130, up: 0, stop: 0.045, lunge: 190 },
-  due: { dur: 0.25, a0: 0.035, a1: 0.13, next: 0.15, dmg: 7, w: 116, h: 112, ox: 46, oy: -54, kb: 130, up: -90, stop: 0.045, lunge: 200 },
-  tre: { dur: 0.3, a0: 0.05, a1: 0.17, next: 0.19, dmg: 9, w: 160, h: 74, ox: 72, oy: -40, kb: 210, up: 0, stop: 0.055, lunge: 240 },
-  sole: { dur: 0.48, a0: 0.19, a1: 0.3, next: 0.36, dmg: 18, w: 176, h: 150, ox: 74, oy: -62, kb: 430, up: -300, stop: 0.1, lunge: 150, big: true },
-  aria: { dur: 0.27, a0: 0.03, a1: 0.18, next: 0.17, dmg: 7, w: 158, h: 128, ox: 6, oy: -44, kb: 110, up: -170, stop: 0.04, lunge: 0 },
-  picchiata: { dur: 0.36, a0: 0.07, a1: 0.2, next: 0.28, dmg: 14, w: 142, h: 150, ox: 36, oy: -34, kb: 260, up: 420, stop: 0.08, lunge: 0, big: true },
-  alba: { dur: 0.3, a0: 0.02, a1: 0.2, next: 0.22, dmg: 9, w: 122, h: 168, ox: 34, oy: -78, kb: 40, up: -640, stop: 0.06, lunge: 0 },
-  reciso: { dur: 0.26, a0: 0, a1: 0.24, next: 0.16, dmg: 12, w: 132, h: 92, ox: 10, oy: -44, kb: 90, up: -130, stop: 0.05, lunge: 0 },
+  uno: { dur: 0.32, a0: 0.045, a1: 0.16, next: 0.21, dmg: 8, w: 112, h: 92, ox: 44, oy: -44, kb: 130, up: 0, stop: 0.045, lunge: 190 },
+  due: { dur: 0.33, a0: 0.045, a1: 0.16, next: 0.22, dmg: 8, w: 116, h: 112, ox: 46, oy: -54, kb: 130, up: -90, stop: 0.045, lunge: 200 },
+  tre: { dur: 0.4, a0: 0.07, a1: 0.22, next: 0.28, dmg: 11, w: 160, h: 74, ox: 72, oy: -40, kb: 210, up: 0, stop: 0.055, lunge: 240 },
+  sole: { dur: 0.62, a0: 0.25, a1: 0.38, next: 0.5, dmg: 24, w: 176, h: 150, ox: 74, oy: -62, kb: 430, up: -300, stop: 0.1, lunge: 150, big: true },
+  aria: { dur: 0.34, a0: 0.04, a1: 0.21, next: 0.25, dmg: 7, w: 158, h: 128, ox: 6, oy: -44, kb: 110, up: -170, stop: 0.04, lunge: 0 },
+  picchiata: { dur: 0.46, a0: 0.09, a1: 0.25, next: 0.38, dmg: 14, w: 142, h: 150, ox: 36, oy: -34, kb: 260, up: 420, stop: 0.08, lunge: 0, big: true },
+  alba: { dur: 0.38, a0: 0.02, a1: 0.22, next: 0.3, dmg: 10, w: 122, h: 168, ox: 34, oy: -78, kb: 40, up: -640, stop: 0.06, lunge: 0 },
+  reciso: { dur: 0.32, a0: 0, a1: 0.24, next: 0.24, dmg: 12, w: 132, h: 92, ox: 10, oy: -44, kb: 90, up: -130, stop: 0.05, lunge: 0 },
 };
 interface Flight { x: number; y: number; vx: number; t: number; back: boolean; hit: Set<Target>; dy: number; r: number }
 export class Disc {
@@ -70,7 +70,7 @@ export class Disc {
     if (!q.back) { q.vx *= Math.exp(-3.1 * dt); q.x += q.vx * dt; q.y += q.dy * dt * Math.max(0, 1 - q.t * 2.4); if (q.t > 0.44 || s.phys.solidAt(q.x + sign(q.vx) * q.r, q.y)) { q.back = true; q.hit.clear(); q.t = 0; } }
     else { const dx = h.x - q.x, dy = h.y - 50 - q.y, d = Math.hypot(dx, dy) || 1, v = 300 + q.t * 2600; q.x += (dx / d) * v * dt; q.y += (dy / d) * v * dt; if (d < 36 || q.t > 1.4) { this.fly.splice(this.fly.indexOf(q), 1); this.x = q.x; this.y = q.y; this.r = 18; sfx('presa'); s.fx.ring(h.x, h.y - 50, 44, h.skin.glow, 0.18, 6); return; } }
     if (Math.random() < 0.8) s.fx.burst(q.x, q.y, { n: 1, tex: 'glow', col: [h.skin.hem, h.skin.glow], sp: [0, 30], s0: q.r * 0.05, life: [0.12, 0.26], a: 0.6 }); const R = q.r + 9;
-    for (const t of s.targets()) { if (t.dead || q.hit.has(t) || Math.abs(t.x - q.x) > t.w / 2 + R || q.y < t.y - t.h - R || q.y > t.y + R) continue; q.hit.add(t); const dir = sign(q.back ? h.x - q.x : q.vx), was = t.dead, d = t.hurt((q.back ? 15 : 22) * tw * h.dmgMul * (h.boon('disco') ? 2 : 1), { dir, kb: q.back && has('ritorno') ? 460 : 120, up: q.back && has('ritorno') ? -160 : 0, src: 'dardo' }); if (d > 0) { s.fx.hit(t.x, clamp(q.y, t.y - t.h, t.y), dir, h.skin.glow); s.hitstop = Math.max(s.hitstop, 0.035); s.fx.shake(3); sfx('hit'); vibrate(8); if (!was && t.dead) h.stats.disc++; } else { q.back = true; q.t = 0; q.hit.add(t); } }
+    for (const t of s.targets()) { if (t.dead || q.hit.has(t) || Math.abs(t.x - q.x) > t.w / 2 + R || q.y < t.y - t.h - R || q.y > t.y + R) continue; q.hit.add(t); const dir = sign(q.back ? h.x - q.x : q.vx), was = t.dead, d = t.hurt((q.back ? 11 : 17) * tw * h.dmgMul * (h.boon('disco') ? 2 : 1), { dir, kb: q.back && has('ritorno') ? 460 : 120, up: q.back && has('ritorno') ? -160 : 0, src: 'dardo' }); if (d > 0) { s.fx.hit(t.x, clamp(q.y, t.y - t.h, t.y), dir, h.skin.glow); s.hitstop = Math.max(s.hitstop, 0.035); s.fx.shake(3); sfx('hit'); vibrate(8); if (!was && t.dead) h.stats.disc++; } else { q.back = true; q.t = 0; q.hit.add(t); } }
     for (const p of s.shots) if (!p.hero && !p.o.hard && !p.o.big && !p.o.boom && Math.hypot(p.x - q.x, p.y - q.y) < R + 8) { p.kill(); h.gainCrown(0.01); } s.smash(q.x - R, q.y - R, R * 2, R * 2, h.strT > 0);
   }
   /** Scia di luce dedicata a ogni mossa, oltre a quella del Disco. */

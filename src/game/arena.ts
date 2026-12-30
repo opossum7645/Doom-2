@@ -47,7 +47,7 @@ export class ArenaRun {
   /** Ogni cinque ondate esce dalle Segrete uno dei custodi, in prova. */
   private guardian(n: number) {
     const s = this.s, pool = this.seed ? [0, 1, 2, 3, 4, 5, 6, 7, 8, 9] : [0, 1, 2, 3, 4, 5, 6, 7, 8, 9].filter(captive), id = pool[(this.r() * pool.length) | 0] ?? 0, x = clamp(s.hero.x + sign(s.mid() - s.hero.x) * 330, s.bounds.l + 90, s.bounds.r - 90); s.shadeIds.add(id);
-    const b = new Boss(s, id, x, 11 * 48).temper((0.5 + n * 0.035) * (1150 / [1700, 2750, 3400, 4200, 4900, 5400, 6000, 6600, 11000, 10200][id]), (0.55 + n * 0.02) * (30 / [19, 29, 33, 36, 28, 25, 39, 27, 58, 48][id]), 0.95); s.boss = b; b.didUlt = n < 10; s.fx.explode(x, 11 * 48 - 60, 140, WORLDS[id].sun); s.fx.shake(12); sfx('roar'); bus.emit('bossName', WORLDS[id].boss); playMusic(id, 'boss'); setHeat(1); b.start();
+    const b = new Boss(s, id, x, 11 * 48).temper((0.5 + n * 0.035) * (1000 / [1100, 2100, 2900, 3400, 4600, 4500, 5500, 5700, 10600, 8600][id]), (0.55 + n * 0.02) * (30 / [13, 22, 30, 32, 29, 22, 37, 25, 58, 39][id]), 0.95); s.boss = b; b.didUlt = n < 10; s.fx.explode(x, 11 * 48 - 60, 140, WORLDS[id].sun); s.fx.shake(12); sfx('roar'); bus.emit('bossName', WORLDS[id].boss); playMusic(id, 'boss'); setHeat(1); b.start();
   }
   bossDown() { const s = this.s, b = s.boss!; s.hitstop = 0.25; s.fx.flash('#ffffff', 0.7); s.fx.explode(b.x, b.y - b.h / 2, 190, WORLDS[b.id].sun); s.fx.shake(20); sfx('kill'); sfx('boom'); b.dropClones(); b.rig.destroy(); s.boss = null; this.kills += 10; bus.emit('bossGone'); s.dropHeart(b.x, b.y - 60); s.dropHeart(b.x, b.y - 80); playMusic(s.world, 'level'); setHeat(1); }
   end() {
