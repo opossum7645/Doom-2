@@ -1,7 +1,7 @@
 import { setHeat, sfx } from '../core/audio';
 import { bus } from '../core/bus';
 import { clamp, rng, sign } from '../core/math';
-import { captive, gainXp } from '../core/realm';
+import { captive } from '../core/realm';
 import { persist, rules, save } from '../core/save';
 import { BOONS, type Boon } from '../data/realm';
 import { WORLDS } from '../data/worlds';
@@ -16,12 +16,12 @@ export const seedOf = (s: string) => { let h = 2166136261; for (const c of s.tri
 export const today = () => { const d = new Date(); return `${String(d.getDate()).padStart(2, '0')}-${String(d.getMonth() + 1).padStart(2, '0')}-${d.getFullYear()}`; };
 /** Il mondo in cui si combatte: libero fra quelli conquistati, oppure deciso dalla parola della sfida. */
 export const arenaWorld = (seed: string) => { if (seed) return seedOf(seed) % 10; const own = WORLDS.map((w) => w.id).filter((w) => captive(w) && w !== 10); return own.length ? own[(Math.random() * own.length) | 0] : 0; };
-export interface ArenaResult { wave: number; score: number; kills: number; serie: number; sparks: number; best: boolean; seed: string; boons: string[]; xp0: number; xp1: number }
+export interface ArenaResult { wave: number; score: number; kills: number; serie: number; sparks: number; best: boolean; seed: string; boons: string[] }
 const ORDER: FoeKind[] = ['fante', 'tiratore', 'saltatore', 'volante', 'giostra', 'bomba', 'mortaio', 'scudiero', 'araldo'];
 
 /** L'Arena: ondate senza fine, un favore ogni due, un custode ogni cinque. */
 export class ArenaRun {
-  wave = 0; left = 0; queue: { k: FoeKind; e: Elite; x: number }[] = []; gap = 1.4; spawnT = 0; got: string[] = []; r: () => number; kills = 0; sparks = 0; over = false; xp0 = save.xp;
+  wave = 0; left = 0; queue: { k: FoeKind; e: Elite; x: number }[] = []; gap = 1.4; spawnT = 0; got: string[] = []; r: () => number; kills = 0; sparks = 0; over = false;
   constructor(public s: GameScene, public seed: string) { this.r = seed ? rng(seedOf(seed)) : Math.random; }
   get score() { return Math.max(0, this.wave - 1) * 100 + this.kills * 10 + this.s.hero.serieMax * 4; }
   begin() { setHeat(1); bus.emit('wave', { i: 0, n: 0 }); }
@@ -33,7 +33,7 @@ export class ArenaRun {
     if ((this.gap -= dt) > 0) return; if (this.wave) this.clear(); else this.next();
   }
   private clear() {
-    const s = this.s, n = this.wave, pay = 12 + n * 4; this.sparks += pay; save.sparks += pay; gainXp(12 + n * 2); s.hero.heal(s.hero.maxHp * 0.08); sfx('check');
+    const s = this.s, n = this.wave, pay = 12 + n * 4; this.sparks += pay; save.sparks += pay; s.hero.heal(s.hero.maxHp * 0.08); sfx('check');
     if (n % 2 === 0) { const pool = BOONS.filter((b) => this.got.filter((g) => g === b.id).length < b.max), pick: Boon[] = []; while (pick.length < 3 && pool.length) pick.push(pool.splice((this.r() * pool.length) | 0, 1)[0]); s.paused = true; bus.emit('boon', { pick, wave: n }); } else this.next();
   }
   choose(id: string) {
@@ -47,12 +47,12 @@ export class ArenaRun {
   /** Ogni cinque ondate esce dalle Segrete uno dei custodi, in prova. */
   private guardian(n: number) {
     const s = this.s, pool = this.seed ? [0, 1, 2, 3, 4, 5, 6, 7, 8, 9] : [0, 1, 2, 3, 4, 5, 6, 7, 8, 9].filter(captive), id = pool[(this.r() * pool.length) | 0] ?? 0, x = clamp(s.hero.x + sign(s.mid() - s.hero.x) * 330, s.bounds.l + 90, s.bounds.r - 90); s.shadeIds.add(id);
-    const b = new Boss(s, id, x, 11 * 48).temper((0.5 + n * 0.035) * (900 / [970, 1230, 1660, 1600, 1730, 1790, 1920, 2370, 2690, 2300][id]), 0.8 + n * 0.02, 0.95); s.boss = b; b.didUlt = n < 10; s.fx.explode(x, 11 * 48 - 60, 140, WORLDS[id].sun); s.fx.shake(12); sfx('roar'); bus.emit('bossName', WORLDS[id].boss); playMusic(id, 'boss'); setHeat(1); b.start();
+    const b = new Boss(s, id, x, 11 * 48).temper((0.5 + n * 0.035) * (1150 / [1400, 1700, 2250, 2300, 2550, 2700, 2950, 3500, 3900, 3600][id]), 0.8 + n * 0.02, 0.95); s.boss = b; b.didUlt = n < 10; s.fx.explode(x, 11 * 48 - 60, 140, WORLDS[id].sun); s.fx.shake(12); sfx('roar'); bus.emit('bossName', WORLDS[id].boss); playMusic(id, 'boss'); setHeat(1); b.start();
   }
   bossDown() { const s = this.s, b = s.boss!; s.hitstop = 0.25; s.fx.flash('#ffffff', 0.7); s.fx.explode(b.x, b.y - b.h / 2, 190, WORLDS[b.id].sun); s.fx.shake(20); sfx('kill'); sfx('boom'); b.dropClones(); b.rig.destroy(); s.boss = null; this.kills += 10; bus.emit('bossGone'); s.dropHeart(b.x, b.y - 60); s.dropHeart(b.x, b.y - 80); playMusic(s.world, 'level'); setHeat(1); }
   end() {
     if (this.over) return; this.over = true; const a = save.arena, wave = Math.max(0, this.wave - 1), sc = this.score, best = this.seed === today() ? sc > (a.day === this.seed ? a.dayBest : 0) : !this.seed && sc > a.score; a.runs++; if (this.seed === today()) { a.dayBest = Math.max(a.day === this.seed ? a.dayBest : 0, sc); a.day = this.seed; } if (!this.seed) { a.best = Math.max(a.best, wave); a.score = Math.max(a.score, sc); }
-    persist(true); const res: ArenaResult = { wave, score: sc, kills: this.kills, serie: this.s.hero.serieMax, sparks: this.sparks + this.s.sparksGot, best, seed: this.seed, boons: this.got, xp0: this.xp0, xp1: save.xp }; bus.emit('arena', res);
+    persist(true); const res: ArenaResult = { wave, score: sc, kills: this.kills, serie: this.s.hero.serieMax, sparks: this.sparks + this.s.sparksGot, best, seed: this.seed, boons: this.got }; bus.emit('arena', res);
   }
 }
 export const fairPlay = (v: boolean) => { rules.fair = v; };

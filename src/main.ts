@@ -1,3 +1,4 @@
+import { noLens } from './core/tocco';
 import './core/compat';
 import Phaser from 'phaser';
 import '@fontsource/grenze-gotisch/latin-600.css'; import '@fontsource/grenze-gotisch/latin-700.css';
@@ -32,8 +33,8 @@ async function boot() {
   };
   const hud = new Hud(ui, () => { if (scene()?.state === 'play') scr.pause(); }), scr: Screens = new Screens(ui, host, hud); scr.bindSettings(); hud.style();
   game.events.once('ready', () => { game.scene.add('game', GameScene, false); const t = new TitleScene(); (t as any).sys.settings.key = TS; game.scene.add(TS, t, false); const f = new CineScene(); (f as any).sys.settings.key = 'cine'; game.scene.add('cine', f, false); host.title(); scr.show('title'); avvio?.ok(); const b = document.getElementById('boot')!; setTimeout(() => { b.style.opacity = '0'; setTimeout(() => b.remove(), 500); }, 120); });
-  bindKeyboard(() => { unlockAudio(); bus.emit('key'); }); addEventListener('pointerdown', unlockAudio, true); addEventListener('contextmenu', (e) => e.preventDefault()); addEventListener('gesturestart', (e) => e.preventDefault()); addEventListener('touchmove', (e) => { if (!(e.target as HTMLElement).closest?.('.scr')) e.preventDefault(); }, { passive: false });
+  noLens(); bindKeyboard(() => { unlockAudio(); bus.emit('key'); }); addEventListener('pointerdown', unlockAudio, true); addEventListener('contextmenu', (e) => e.preventDefault()); addEventListener('gesturestart', (e) => e.preventDefault()); addEventListener('touchmove', (e) => { if (!(e.target as HTMLElement).closest?.('.scr')) e.preventDefault(); }, { passive: false });
   if (import.meta.env.DEV || location.hash === '#prova') Object.assign(window, { __g: { game, host, scr, hud, scene, get save() { return save; }, input, bus } });
-  if ('serviceWorker' in navigator && import.meta.env.PROD && import.meta.env.MODE !== 'single' && location.protocol.startsWith('http')) navigator.serviceWorker.register('./sw.js').catch(() => {});
+  if ('serviceWorker' in navigator && import.meta.env.PROD && import.meta.env.MODE !== 'single' && location.protocol.startsWith('http') && location.hostname !== 'appassets.androidplatform.net') navigator.serviceWorker.register('./sw.js').catch(() => {});
 }
 boot().catch((e) => { console.error(e); avvio?.fail(e?.message || e); });

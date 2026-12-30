@@ -12,7 +12,7 @@ const strike = (s: GameScene, x: number, y: number, dmg: number, delay = 0.12, c
 const waves = (s: GameScene, h: Hero, col: string, dmg: number, life: number, H = 74) => { for (const d of [-1, 1]) s.addZone(new Zone(s, h.x + d * 34, h.y, { style: 'onda', col, vx: d * 540, life, dmg, hero: true, w: 58, h: H, kb: 380, lift: -300 })); };
 
 export function castPower(s: GameScene, h: Hero, id: string, again: boolean) {
-  const L = h.lv(id), M = h.dmgMul, f = h.facing; h.castT = 0.3; h.castPose = 'raise';
+  const L = h.lv(id), M = h.dmgMul * 1.3, f = h.facing; h.castT = 0.3; h.castPose = 'raise';
   switch (id) {
     case 'egida': h.shieldT = 3 + (L > 0 ? 1 : 0); h.atkHit.clear(); s.fx.ring(h.x, h.y - 42, 90, '#ff8a5c'); break;
     case 'tempesta': {

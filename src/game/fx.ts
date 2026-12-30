@@ -53,6 +53,7 @@ export class Fx {
   }
   timedFx(max: number, f: Timed['f']) { this.timed.push({ t: 0, max, f }); }
   update(dt: number, raw: number) {
+    if (this.sums.size) this.flushSums(dt);
     for (const p of this.pool) {
       if (!p.on) continue; p.t += dt; const k = p.t / p.life; if (k >= 1) { p.on = false; p.im.setVisible(false); continue; }
       if (p.tx) { const q = p.tx(), e = k * k; p.x = lerp(p.x + p.vx * dt * (1 - k), q.x, e * 0.35); p.y = lerp(p.y + p.vy * dt * (1 - k), q.y, e * 0.35); }
@@ -81,6 +82,15 @@ export class Fx {
     this.ring(x, y, r, col); this.shake(5 + 6 * k);
   }
   /** Fotogramma d'impatto: per un istante il mondo diventa buio e resta solo il colpo. */
+  private sums = new Map<object, { o: { x: number; y: number; h: number }; v: number; t: number; c: string }>();
+  /** I danni a raffica diventano un numero solo, invece di una nuvola di cifre. */
+  tally(o: { x: number; y: number; h: number }, v: number, c: string) { const q = this.sums.get(o); if (q) { q.v += v; if (q.t < 0.12) q.t = 0.12; } else this.sums.set(o, { o, v, t: 0.3, c }); }
+  private flushSums(dt: number) { for (const [k, q] of this.sums) if ((q.t -= dt) <= 0 || q.v > 90) { this.text(q.o.x, q.o.y - q.o.h * 0.85, String(Math.round(q.v)), q.c, q.v > 40 ? 1.3 : 1); this.sums.delete(k); } }
+  /** Il segno che precede un attacco: oro = si può spezzare, rosso = scatta. L'arco si chiude quando parte. */
+  sign(x: number, y: number, gold: boolean, k: number, z: number) {
+    const v = this.s.view, g = this.gN, c = gold ? 0xffd24a : 0xff4a4a, r = 19 * z * (gold ? 1 + 0.08 * Math.sin(k * 40) : 1); x = clamp(x, v.x + 40, v.x + v.w - 40); y = clamp(y, v.y + 104, v.y + v.h - 60); g.fillStyle(0x160d22, 0.92).fillCircle(x, y, r + 5); g.lineStyle(5 * z, c, 1).beginPath(); g.arc(x, y, r + 1, -1.57, -1.57 + 6.283 * k); g.strokePath(); g.fillStyle(c, 1);
+    if (gold) g.fillPoints([{ x, y: y - r * 0.66 }, { x: x + r * 0.5, y }, { x, y: y + r * 0.66 }, { x: x - r * 0.5, y }] as never, true); else { g.fillPoints([{ x: x - r * 0.2, y: y - r * 0.62 }, { x: x + r * 0.2, y: y - r * 0.62 }, { x: x + r * 0.11, y: y + r * 0.18 }, { x: x - r * 0.11, y: y + r * 0.18 }] as never, true); g.fillCircle(x, y + r * 0.48, r * 0.17); }
+  }
   impact(x: number, y: number, col: string, t = 0.16) { const c = hex(col), a0 = Math.random() * TAU, n = 18, w = Array.from({ length: n }, () => [rand(0.02, 0.07), rand(90, 190)]); this.timedFx(t, (g, _n, k) => { const v = this.s.view, R = v.w; this.gB.fillStyle(0x0a0414, 0.82 * (1 - k * k)).fillRect(v.x - 20, v.y - 20, v.w + 40, v.h + 40); w.forEach(([q, r0], i) => { const a = a0 + (i / n) * TAU; g.fillStyle(i % 3 ? c : 0xffffff, 0.75 * (1 - k)).fillTriangle(x + Math.cos(a) * r0 * (1 + k), y + Math.sin(a) * r0 * (1 + k), x + Math.cos(a - q) * R, y + Math.sin(a - q) * R, x + Math.cos(a + q) * R, y + Math.sin(a + q) * R); }); }); }
   ring(x: number, y: number, r: number, col: string, t = 0.36, w = 11) { const c = hex(col); this.timedFx(t, (a, _n, k) => { const e = easeOut(k); a.lineStyle(w * (1 - k) + 1, c, 1 - k); a.strokeCircle(x, y, r * e); a.lineStyle(w * 0.4 * (1 - k) + 0.6, 0xffffff, 0.8 * (1 - k)); a.strokeCircle(x, y, r * e); }); }
   dust(x: number, y: number, n = 6, dir = 0) { this.burst(x, y - 3, { n, tex: 'smoke', col: [this.s.wd.top, this.s.wd.ground], ang: dir ? (dir > 0 ? -0.25 : Math.PI + 0.25) : -Math.PI / 2, spread: dir ? 0.9 : 3, sp: [30, 130], s0: 0.22, s1: 0.5, add: false, a: 0.6, life: [0.25, 0.5], vr: 2 }); }

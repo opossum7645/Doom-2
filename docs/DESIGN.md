@@ -87,3 +87,20 @@ Ondate da un generatore con seme: la stessa parola produce le stesse ondate e gl
 
 ## Chiarezza
 Un suggerimento per volta, che nel primo livello resta finché non lo si mette in pratica. Un solo annuncio grande per volta; il resto va in una riga discreta. I tasti dei poteri compaiono quando esistono.
+
+# Quarta edizione
+
+## Braci
+L'energia si conta, non si stima. Una serie completa di colpi accende una brace; scatto all'ultimo istante +1, Sentenza +2, interruzione +0,5. Da sola se ne riaccende soltanto una, così non si resta mai senza scelta ma aspettare non conviene. I poteri costano 1 (difesa e movimento), 2 (attacco) o 3 (tempo e nova); il secondo di una Congiunzione costa una brace in meno.
+
+## Segni
+Ogni attacco annunciato di un custode ha un segno con un arco che si chiude. Oro: interrompibile con un colpo pesante (ultimo della serie, lancio, schianto), dopodiché il custode resta scoperto. Rosso: si evita. Due segni d'oro non arrivano mai uno dietro l'altro.
+
+## Gradi
+Sostituiscono l'esperienza della terza edizione. Grado = mondi di cui si è finito il primo livello, 12 in tutto. I posti per i tributi dipendono dai prigionieri: 1, 2 da quattro, 3 da otto. La mappa dice sempre che cosa si vince.
+
+## Storia
+Orvane chiese aiuto ai dodici custodi e nessuno lasciò il proprio posto. Prende i soli perché ciò che bruciò il suo regno non abbia più dove nascondersi, e tiene vivi i custodi perché ha dato la sua parola. Il finale rovescia il rifiuto iniziale: i dodici lasciano il loro posto per stare con lui. Parla poco, in prima persona, con cortesia e senza mai alzare la voce.
+
+## Tocco
+Il doppio tocco del sistema (lente, selezione, ingrandimento) è annullato ovunque tranne nei campi di testo; i pulsanti restano rapidi (`src/core/tocco.ts`).

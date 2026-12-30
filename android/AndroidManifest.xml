@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="it.dodicisoli.gioco">
+  <uses-sdk android:minSdkVersion="24" android:targetSdkVersion="35"/>
+  <!-- INTERNET serve al WebView anche per file già dentro l'app; il codice rifiuta comunque ogni indirizzo esterno. -->
+  <uses-permission android:name="android.permission.INTERNET"/>
+  <uses-permission android:name="android.permission.VIBRATE"/>
+  <uses-feature android:name="android.hardware.touchscreen" android:required="false"/>
+  <application android:label="Dodici Soli" android:icon="@mipmap/icona" android:theme="@style/Gioco" android:allowBackup="true" android:hardwareAccelerated="true" android:isGame="true">
+    <activity android:name=".Gioco" android:exported="true" android:launchMode="singleTask" android:screenOrientation="fullUser"
+      android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation|uiMode">
+      <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
+    </activity>
+  </application>
+</manifest>

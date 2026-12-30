@@ -4,9 +4,18 @@ Arcade platform 2D originale per telefono e computer. Phaser 3, TypeScript, HTML
 Gioco originale: personaggi, nomi, mondi, livelli, grafica, musica ed effetti sono creati per questo gioco; tutto è disegnato e sintetizzato dal codice.
 
 
+## Novità della quarta edizione
+- **Braci:** l'energia è fatta di fiamme intere. Si accendono colpendo, non aspettando; ogni potere ne costa da una a tre.
+- **Segni:** sopra un custode che prepara un attacco compare un segno. Oro: un colpo pesante lo interrompe. Rosso: scatta.
+- **Duelli leggibili:** pochi nemici attaccano insieme, toccare un custode fermo non ferisce, i danni ravvicinati si sommano in un numero solo.
+- **Dodici gradi, una regola:** il primo livello di ogni mondo vale un grado, ogni grado insegna una cosa. Niente più esperienza.
+- **Mosse:** il manuale dei comandi, in Miglioramenti e nella pausa.
+- **Storia riscritta:** battute più brevi e un solo filo, dalla porta chiusa del primo custode alle celle aperte del finale.
+- **App Android:** `tools/apk.sh`.
+
 ## Novità della terza edizione
 - **Disco Nero:** il colpo è un'eclissi in miniatura comandata a gesti. Serie a terra, lancio con ritorno, taglio durante lo scatto, colpo verso l'alto dal salto, schianto dall'alto.
-- **Gradi:** 16 gradi di esperienza che sbloccano mosse e regole nuove, uno alla volta.
+- **Gradi:** sbloccano mosse e regole nuove, uno alla volta.
 - **Segrete:** ogni custode sconfitto viene catturato. Si può parlargli, portare con sé il suo tributo e affrontarlo in rivincita.
 - **Arena:** ondate senza fine con favori da scegliere, sfida del giorno e sfida con una parola da condividere con gli amici.
 - **Incarichi e imprese:** tre obiettivi facoltativi per ogni tappa e 18 imprese con premio.
@@ -14,7 +23,7 @@ Gioco originale: personaggi, nomi, mondi, livelli, grafica, musica ed effetti so
 
 ## Novità della seconda edizione
 - **Sentenza:** i colpi incrinano la guardia del custode; quando cede, Attacco da vicino esegue il colpo di grazia.
-- **Penombra:** la schivata all'ultimo istante rallenta il mondo e potenzia il colpo successivo.
+- **Penombra:** lo scatto all'ultimo istante rallenta il mondo e potenzia il colpo successivo.
 - **Marchi e Serie:** il potere nel primo posto cambia il terzo colpo; le serie senza subire danni danno premi.
 - **Interventi:** dal quarto mondo gli altri custodi entrano nel duello; colpiti in tempo, vengono respinti.
 - **Tre nemici nuovi** (Giostra, Araldo, Mortaio) e i Campioni, con un tratto speciale.
@@ -35,6 +44,9 @@ Il gioco è online su **https://opossum7645.github.io/Doom-2/** e funziona con e
 1. Apri l'indirizzo qui sopra dal telefono.
 2. Android/Chrome: menu, "Installa app" (oppure Impostazioni nel gioco). iPhone/Safari: Condividi, "Aggiungi a Home".
 3. Dopo la prima apertura funziona anche senza rete.
+
+## App Android
+`tools/apk.sh` crea `consegna/dodici-soli.apk`: contiene tutto il gioco e funziona senza rete. Istruzioni e pacchetti necessari sono in cima al file. La chiave di firma non va mai caricata nel repository; senza la stessa chiave non si possono aggiornare le app già installate. `node tools/apk.cjs` prova il contenuto dell'APK.
 
 In alternativa a Pages, il contenuto di `dist/` funziona su qualsiasi hosting statico HTTPS.
 
