@@ -35,10 +35,10 @@ function brass(f: number, t: number, v: number, at = 0, dest: AudioNode = sfxBus
   g.gain.setValueAtTime(0, n); g.gain.linearRampToValueAtTime(v, n + 0.05); g.gain.setValueAtTime(v, n + t * 0.55); g.gain.exponentialRampToValueAtTime(0.0008, n + t); lp.connect(g).connect(dest);
   for (const d of [0.994, 1, 1.007]) { const o = ac.createOscillator(); o.type = 'sawtooth'; o.frequency.value = f * d; o.connect(lp); o.start(n); o.stop(n + t + 0.03); }
 }
-/** Il tema di Orvane: cinque note, sempre le stesse, che tornano quando il re decide qualcosa. */
+/** Il tema di Vhaldris: cinque note, sempre le stesse, che tornano quando il re decide qualcosa. */
 export function kingTheme(k = 1, at = 0) { const N: [number, number, number][] = [[0, 0, 0.42], [7, 0.4, 0.42], [6, 0.8, 0.2], [3, 1, 0.42], [-5, 1.4, 1.5]]; for (const [s, t, d] of N) { const f = 146.8 * Math.pow(2, s / 12); brass(f, d * 1.25, 0.12 * k, at + t); brass(f / 2, d * 1.25, 0.1 * k, at + t); } tone(73, 36, 1.8, 'sine', 0.34 * k, at + 1.4); }
 /** Voci: ogni personaggio parla con un timbro suo, un mormorio di sillabe intonate. */
-const VOX: Record<string, [number, OscillatorType, number]> = { re: [104, 'sawtooth', 5], coro: [220, 'sine', 3], 0: [150, 'sawtooth', 4], 1: [190, 'square', 6], 2: [58, 'sawtooth', 2], 3: [262, 'triangle', 6], 4: [208, 'triangle', 5], 5: [330, 'triangle', 7], 6: [294, 'sine', 5], 7: [246, 'sine', 4], 8: [92, 'square', 3], 9: [277, 'triangle', 3], 10: [46, 'sawtooth', 2], 11: [130, 'triangle', 5] };
+const VOX: Record<string, [number, OscillatorType, number]> = { re: [92, 'triangle', 2.4], coro: [220, 'sine', 3], 0: [208, 'triangle', 4], 1: [98, 'sawtooth', 5], 2: [56, 'sawtooth', 2], 3: [262, 'square', 7.5], 4: [147, 'sine', 3], 5: [330, 'triangle', 8.5], 6: [262, 'sine', 5], 7: [185, 'triangle', 3.4], 8: [82, 'square', 2.6], 9: [349, 'triangle', 8], 10: [44, 'sine', 1.8], 11: [130, 'triangle', 5] };
 export function voice(who: string | number, len: number) { if (!ac || ac.state !== 'running') return; const [f, w, sp] = VOX[who] ?? VOX.coro, n = Math.min(26, Math.round(len / 3.2)), st = 1 / (sp + 5); for (let i = 0; i < n; i++) { if (i % 7 === 6) continue; const q = f * (1 + (Math.random() - 0.5) * 0.22 - (i / n) * 0.08); tone(q, q * 0.94, st * 0.9, w, w === 'sine' || w === 'triangle' ? 0.09 : 0.04, i * st, 0.012); } }
 const last: Record<string, number> = {};
 /** Una campana dell'enigma: fondamentale, quinta e un colpo secco. */

@@ -138,7 +138,7 @@ export class Hero {
     const M = MOVES[this.move]; if (this.m.dodge > 0 && this.move !== 'reciso') this.m.dodge = 0; if (b.grounded && M.lunge) b.vx = this.facing * M.lunge * (gap > 70 && gap < 200 ? 1.9 : gap < 30 ? 0.35 : 1); else if (!b.grounded && this.move !== 'alba') b.vy = Math.min(b.vy, this.move === 'picchiata' ? -60 : 20);
     sfx({ uno: 'gesto1', due: 'gesto2', tre: 'gesto3', aria: 'gesto2', reciso: 'gesto3' }[this.move] ?? 'swing3'); this.disc.gesture(this.move); if (this.s.tutorial) bus.emit('did', 'attack');
   }
-  /** Un nemico è caduto: il dono di Dama Falena restituisce un po' di vita. */
+  /** Un nemico è caduto: il dono di Velmira restituisce un po' di vita. */
   slain() { const v = [0, 2, 4][trib(7)]; if (v && this.alive) this.hp = Math.min(this.maxHp, this.hp + v); }
   /** Vero se è l'ultimo colpo della serie: prima del Sole Nero lo è il terzo. */
   get closing() { return this.move === 'sole' || this.move === 'picchiata' || (this.move === 'tre' && !has('sole')); }
@@ -178,16 +178,16 @@ export class Hero {
     const s = this.s, g = s.fx.gA, cx = this.x, cy = this.y - 42;
     if (this.shieldT > 0) {
       this.porta = true;
-      const k = Math.min(1, this.shieldT * 3), R = 76, pu = Math.sin(this.t * 7) * 2, f = this.facing; s.fx.put('cupola', cx, cy, '#ff8a5c', R + 8 + pu, { a: 0.8 * k, rot: this.t * 0.25 }); s.fx.put('falce', cx, cy, '#ff9a5c', R + 5 + pu, { a: 0.4 * k, rot: this.t * 2.4 });
-      // la porta: un arco con doghe di luce davanti al re
+      const k = Math.min(1, this.shieldT * 3), R = 76, pu = Math.sin(this.t * 7) * 2, f = this.facing; s.fx.put('cupola', cx, cy, '#ffb765', R + 8 + pu, { a: 0.8 * k, rot: this.t * 0.25 }); s.fx.put('falce', cx, cy, '#fff0d0', R + 5 + pu, { a: 0.4 * k, rot: this.t * 2.4 });
+      // lo scudo d'avorio: un bordo ottagonale di luce davanti al sovrano
       const X = cx + f * 46, P = (o: number, y: number) => ({ x: X + o * f, y: cy + y }); s.fx.gN.fillStyle(0x7a2a2c, 0.62 * k).fillPoints([P(-14, 46), P(-14, -30), P(-6, -50), P(6, -56), P(18, -50), P(24, -30), P(24, 46)] as never, true); s.fx.gN.lineStyle(7, 0x160d22, 0.9 * k).strokePoints([P(-14, 46), P(-14, -30), P(-6, -50), P(6, -56), P(18, -50), P(24, -30), P(24, 46)] as never, true); s.fx.gN.lineStyle(3.4, 0xffb27a, k).strokePoints([P(-14, 46), P(-14, -30), P(-6, -50), P(6, -56), P(18, -50), P(24, -30), P(24, 46)] as never, true); g.lineStyle(2, 0xffc090, 0.7 * k); for (const o of [-1, 12]) g.lineBetween(P(o, 46).x, P(o, 46).y, P(o, -46).x, P(o, -46).y); for (const y of [-18, 18]) g.lineBetween(P(-14, y).x, P(0, y).y, P(24, y).x, P(0, y).y);
-      for (const t of s.targets()) if (!t.dead && Math.hypot(t.x - cx, t.y - t.h / 2 - cy) < R + t.w * 0.4) { if (!this.atkHit.has(t) || Math.random() < dt * 3) { this.atkHit.add(t); t.hurt(9 * this.powMul, { dir: sign(t.x - cx), kb: 520, up: -160, src: 'potere', pierce: true }); s.fx.hit(cx + sign(t.x - cx) * R, cy, sign(t.x - cx), '#ff8a5c'); } }
+      for (const t of s.targets()) if (!t.dead && Math.hypot(t.x - cx, t.y - t.h / 2 - cy) < R + t.w * 0.4) { if (!this.atkHit.has(t) || Math.random() < dt * 3) { this.atkHit.add(t); t.hurt(9 * this.powMul, { dir: sign(t.x - cx), kb: 520, up: -160, src: 'potere', pierce: true }); s.fx.hit(cx + sign(t.x - cx) * R, cy, sign(t.x - cx), '#ffb765'); } }
     }
-    if (this.porta && this.shieldT <= 0) { this.porta = false; if (s.state === 'play') { const D = 38 * this.powMul; s.fx.explode(cx, cy, 170, '#ff8a5c'); s.fx.ring(cx, cy, 240, '#ffd0a8', 0.4, 16); s.fx.shake(12); s.area(cx, cy, 180, D, true, true); s.smash(cx - 150, cy - 120, 300, 170, true); sfx('boom'); vibrate(30); } }
+    if (this.porta && this.shieldT <= 0) { this.porta = false; if (s.state === 'play') { const D = 38 * this.powMul; s.fx.explode(cx, cy, 170, '#ffb765'); s.fx.ring(cx, cy, 240, '#ffd0a8', 0.4, 16); s.fx.shake(12); s.area(cx, cy, 180, D, true, true); s.smash(cx - 150, cy - 120, 300, 170, true); sfx('boom'); vibrate(30); } }
     if (this.orbs.length) {
       this.orbT -= dt; const n = this.orbs.length, dead = this.orbT <= 0; this.orbs.forEach((o, i) => { o.a += dt * 4.4; const R = 74 + Math.sin(this.t * 3 + i) * 6, x = cx + Math.cos(o.a) * R, y = cy + Math.sin(o.a) * R * 0.62; const back = Math.sin(o.a) < 0; s.fx.put('moon', x, y, '#ffffff', back ? 15 : 19, { add: false, low: back, rot: o.a * 0.6 }); if (Math.random() < 0.5) s.fx.burst(x, y, { n: 1, tex: 'dot', col: ['#ffe9b0', '#ff9a6a'], sp: [0, 14], s0: 0.34, life: [0.24, 0.4], a: 0.8 }); for (const t of s.targets()) { if (t.dead || Math.abs(t.x - x) > t.w / 2 + 15 || y < t.y - t.h - 15 || y > t.y + 15) continue; if ((o.hit.get(t) ?? 0) < this.t) { o.hit.set(t, this.t + 0.5); if (t.hurt(9 * this.powMul, { dir: sign(t.x - cx), kb: 90, src: 'potere', pierce: true }) > 0) { s.fx.hit(x, y, sign(t.x - cx), '#ffe9b0'); sfx('hit'); } } } for (const p of s.shots) if (!p.hero && !p.o.hard && !p.o.big && Math.hypot(p.x - x, p.y - y) < 24) p.kill(); }); s.fx.put('urto', cx, cy, '#ffe9b0', 82, { sy: 0.62, a: 0.28, low: true }); if (dead) this.orbs = []; void n;
     }
-    if (this.strT > 0 && Math.random() < 0.6) s.fx.burst(cx, this.y - 8, { n: 1, tex: 'shard', col: ['#ffb03a', '#a5502f'], add: false, r: 26, ang: -1.57, spread: 0.4, sp: [70, 210], s0: 0.22, vr: 6, life: [0.3, 0.6] });
+    if (this.strT > 0 && Math.random() < 0.6) s.fx.burst(cx, this.y - 8, { n: 1, tex: 'shard', col: ['#ffb03a', '#6b6672'], add: false, r: 26, ang: -1.57, spread: 0.4, sp: [70, 210], s0: 0.22, vr: 6, life: [0.3, 0.6] });
     if (this.beamT > 0) { this.beamT -= dt; const h = { x: this.x + this.facing * 26, y: this.y - 52 }; s.fx.put('corona', h.x, h.y, '#8ff5ff', 44 + Math.sin(this.t * 40) * 5, { rot: this.t * 6, sx: 0.7 }); s.fx.put('lampo', h.x, h.y, '#ffffff', 40, { rot: this.t * 9, a: 0.8 }); s.fx.shake(2.4); }
     if (this.inv > 0 && this.m.dodge <= 0 && this.totalT <= 0 && this.s.state === 'play') this.rig.root.setAlpha(Math.sin(this.t * 40) > 0 ? 1 : 0.5); else this.rig.root.setAlpha(1);
     const ec = this.totalT > 0 ? POWERS[((this.t * 12) | 0) % 12].color : null; const col = ec ? hex(ec) : this.eyeT > 0 ? this.eyeTmp : this.eyeCol; this.rig.tints.set(this.rig.img('eye')!, col); this.rig.tints.set(this.rig.img('core')!, col); if (this.rig.flash <= 0) { this.rig.img('eye')!.setTint(col); this.rig.img('core')!.setTint(col); }
@@ -212,7 +212,7 @@ export class Hero {
     r.squash = damp(r.squash, sq, 22, dt); r.update(dt, b.x, b.y + 1, f);
     const c = this.cape.g; c.clear(); const p = r.at('torso', -9, -31); this.cape.update(dt, p.x, p.y, f, b.vx, b.grounded ? b.y : 1e5); if (r.root.alpha > 0.6 || Math.random() < 0.5) this.cape.draw(f, r.root.alpha);
   }
-  /** Orvane resta quasi fermo: è il braccio a dare l'ordine, il Disco a eseguirlo. */
+  /** Vhaldris resta quasi fermo: è il braccio a dare l'ordine, il Disco a eseguirlo. */
   private attackPose() {
     const r = this.rig, k = this.atkT, M = MOVES[this.move], S = (a: Record<string, number>, q: number) => { r.k = q; for (const n in a) r.set(n, a[n]); }, st = { legN1: 0.42, legN2: 0.12, legF1: -0.5, legF2: 0.4 }, w = k < M.a0 + 0.015;
     switch (this.move) {

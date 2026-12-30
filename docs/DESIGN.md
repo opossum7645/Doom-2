@@ -1,6 +1,6 @@
-# DODICI SOLI — L'ascesa del Re Eclisse
+# DODICI SOLI — L'ascesa del Sovrano del Vespro
 
-**Idea.** Dodici realtà, dodici soli, dodici custodi. Orvane, il Re Eclisse, li sfida uno a uno.
+**Idea.** Dodici realtà, dodici soli, dodici custodi. Vhaldris, il Sovrano del Vespro, li sfida uno a uno.
 Ogni vittoria spegne un sole (eclissi reale nel cielo dell'arena), accende una fiamma nella sua
 corona e gli dà un potere che cambia il modo di giocare.
 
@@ -9,18 +9,18 @@ nomi, sagome, costumi, mondi, musica e storia sono creazioni nuove.
 
 | # | Mondo | Custode | Potere | Meccanica del mondo |
 |---|---|---|---|---|
-| 1 | Porto Lanterna | Bastiana, la Muraglia | Egida | chiatte mobili |
-| 2 | Cattedrale dei Nembi | Tamburante | Tempesta | correnti ascensionali |
-| 3 | Gola di Terrarossa | Orogante | Titano | rocce frantumabili, ponti che crollano |
-| 4 | Officina Infinita | Madama Volterra | Prisma | nastri e presse |
-| 5 | Biblioteca Piegata | Origamo | Soglia | portali, pagine intermittenti |
-| 6 | Circo Sospeso | Nastria | Nastro | molle, ganci |
-| 7 | Anelli di Celeste | Cometa | Orbita | gravità ridotta |
-| 8 | Corte delle Lanterne | Dama Falena | Falcata | oscurità |
-| 9 | Cantiere dei Ghiacci | Capitan Morsa | Pistone | ghiaccio, stalattiti |
-| 10 | Deserto dei Minuti | Clessidra | Ora Ferma | piattaforme a tempo |
-| 11 | Cimitero delle Stelle | Mawra, la Fame | Nova | ponti che si sgretolano, raggi |
-| 12 | Trono dello Zenit | Zenit, l'Ultimo Sole | Eclissi Totale | tutto insieme |
+| 1 | Porto Lanterna | Aurelia, la Sentinella d'Avorio | Egida | chiatte mobili |
+| 2 | Cattedrale dei Nembi | Brontar | Tempesta | correnti ascensionali |
+| 3 | Gola di Terrarossa | Gravorn | Titano | rocce frantumabili, ponti che crollano |
+| 4 | Officina Infinita | Vittoria Vòltera | Prisma | nastri e presse |
+| 5 | Biblioteca Piegata | Ilarion | Soglia | portali, pagine intermittenti |
+| 6 | Circo Sospeso | Lùmina | Nastro | molle, ganci |
+| 7 | Anelli di Celeste | Asteria | Orbita | gravità ridotta |
+| 8 | Corte delle Lanterne | Velmira | Falcata | oscurità |
+| 9 | Cantiere dei Ghiacci | Mordek | Pistone | ghiaccio, stalattiti |
+| 10 | Deserto dei Minuti | Ticèra | Ora Ferma | piattaforme a tempo |
+| 11 | Cimitero delle Stelle | Voragha, la Sovrana del Vuoto | Nova | ponti che si sgretolano, raggi |
+| 12 | Trono dello Zenit | Aurexion, il Sole delle Dodici Voci | Eclissi Totale | tutto insieme |
 
 **Struttura.** Ogni mondo: due livelli + arena. 36 tappe.
 **Tecnica.** Phaser 3 (mondo di gioco), DOM/CSS (interfaccia e tasti touch), TypeScript, arte vettoriale
@@ -35,18 +35,18 @@ IndexedDB, service worker. Fisica scritta ad hoc e separata da Phaser, così la 
 ## Ruoli dei custodi
 | Custode | Ruolo | Come combatte | Mondo | Oggetto simbolo |
 |---|---|---|---|---|
-| Bastiana | La guardiana | protegge, para, contrattacca | città di porto fortificata | la porta che usa come scudo |
-| Tamburante | Il signore del tuono | comanda fulmini e ritmo | cattedrale fra i temporali | i cinque tamburi |
-| Orogante | Il colosso | peso, salti, onde d’urto | canyon vivo | il bosco sulla schiena |
-| Madama Volterra | La mente | bombarda dall’alto con ciò che inventa | officina che si costruisce da sola | la capsula a elica |
-| Origamo | Il mago | portali, copie, spazio piegato | biblioteca di carta | il sigillo acceso |
-| Nastria | L’acrobata | oscilla, rimbalza, provoca | circo sospeso nel vuoto | il nastro e il cerchio |
-| Cometa | La viaggiatrice del cielo | tuffi, stelle, raggi | anelli di un pianeta | la chioma di fuoco |
-| Dama Falena | La lama nella notte | sparisce, taglia, semina polvere | corte di lanterne | i ventagli |
-| Capitan Morsa | Il veterano | para, spara, stringe | cantiere nel ghiaccio | la chela di granchio |
-| Clessidra | La padrona del tempo | rallenta, ripete, anticipa | deserto di orologi | le lancette |
-| Mawra | La divoratrice di mondi | risucchia, schiaccia, evoca | cimitero di stelle | le fauci |
-| Zenit | Il sole che li contiene tutti | usa le mosse degli altri undici | trono senza notte | la corona di dodici soli |
+| Aurelia | La guardiana | protegge, para, contrattacca | città di porto fortificata | lo scudo ottagonale |
+| Brontar | Il signore del tuono | comanda fulmini e ritmo | cattedrale fra i temporali | le cinque campane |
+| Gravorn | Il colosso | peso, salti, onde d’urto | canyon vivo | le colonne di basalto sulle spalle |
+| Vittoria Vòltera | La mente | bombarda dall’alto con ciò che inventa | officina che si costruisce da sola | la caldaia e i due droni |
+| Ilarion | Il mago | portali, copie, spazio piegato | biblioteca di carta | i fogli che gli girano attorno |
+| Lùmina | L’acrobata | oscilla, rimbalza, provoca | circo sospeso nel vuoto | l'ago e i rocchetti |
+| Asteria | La viaggiatrice del cielo | tuffi, stelle, raggi | anelli di un pianeta | la chioma d'argento sospesa |
+| Velmira | La lama nella notte | sparisce, taglia, semina polvere | corte di lanterne | il mantello a quattro lembi |
+| Mordek | Il veterano | para, spara, stringe | cantiere nel ghiaccio | il braccio a tenaglia |
+| Ticèra | La padrona del tempo | rallenta, ripete, anticipa | deserto di orologi | i due bastoni a lancetta |
+| Voragha | La divoratrice di mondi | risucchia, schiaccia, evoca | cimitero di stelle | la maschera con la fenditura |
+| Aurexion | Il sole che li contiene tutti | usa le mosse degli altri undici | trono senza notte | l'aureola in dodici pezzi |
 
 Regola: si deve capire il ruolo dalla sagoma, dall'emblema e dalla prima mossa. L'emblema compare sulla carta del mondo e nella presentazione.
 
@@ -80,7 +80,7 @@ Un solo tasto, cinque gesti decisi dal contesto: serie a terra, taglio nello sca
 - **Miglioramenti:** scintille. **Aspetti:** frammenti e scintille. **Imprese:** premi in scintille.
 
 ## Prigionia
-Dopo l'assorbimento il sole spento diventa una gabbia, i raggi le sbarre. Tre colloqui per prigioniero raccontano perché Orvane spegne i soli: il suo mondo è bruciato in un mezzogiorno senza fine.
+Dopo l'assorbimento il sole spento diventa una lanterna. Tre colloqui per anima fanno conoscere il custode e mettono alla prova le ragioni di Vhaldris.
 
 ## Arena
 Ondate da un generatore con seme: la stessa parola produce le stesse ondate e gli stessi favori. Nelle sfide la forza è uguale per tutti (gradi sbloccati, nessun tributo, miglioramenti fissi).
@@ -100,7 +100,7 @@ Ogni attacco annunciato di un custode ha un segno con un arco che si chiude. Oro
 Sostituiscono l'esperienza della terza edizione. Grado = mondi di cui si è finito il primo livello, 12 in tutto. I posti per i tributi dipendono dai prigionieri: 1, 2 da quattro, 3 da otto. La mappa dice sempre che cosa si vince.
 
 ## Storia
-Orvane chiese aiuto ai dodici custodi e nessuno lasciò il proprio posto. Prende i soli perché ciò che bruciò il suo regno non abbia più dove nascondersi, e tiene vivi i custodi perché ha dato la sua parola. Il finale rovescia il rifiuto iniziale: i dodici lasciano il loro posto per stare con lui. Parla poco, in prima persona, con cortesia e senza mai alzare la voce.
+Vedi la versione 7.1.
 
 ## Tocco
 Il doppio tocco del sistema (lente, selezione, ingrandimento) è annullato ovunque tranne nei campi di testo; i pulsanti restano rapidi (`src/core/tocco.ts`).
@@ -110,7 +110,7 @@ Il doppio tocco del sistema (lente, selezione, ingrandimento) è annullato ovunq
 ## Equilibrio
 La serie ha un ritmo più pesato: tre colpi in 0,7 secondi (prima 0,5), quattro in 1,2 (prima 0,85). Ogni colpo pesa un po' di più, ma al secondo si fa circa il 15-25% di danno in meno. Il quarto colpo vale tre volte il primo: finire la serie conviene, il lancio del Disco (17 all'andata, 11 al ritorno) serve per la distanza e non la sostituisce. Il comando si può dare in anticipo di 0,28 secondi, così il ritmo più lento non perde tocchi. Le braci si riempiono alla stessa velocità di prima.
 
-Bastiana è il duello d'apprendimento: 1100 di vita, colpi leggeri, preavvisi più lunghi e respinta solo dopo dodici colpi. Dal secondo custode si sale, fino a 11900 per Zenit; oltre il livello di miglioramento previsto per quel mondo la loro tempra segue chi gioca per metà, così migliorare serve sempre ma non cancella il duello.
+Aurelia è il duello d'apprendimento: 1100 di vita, colpi leggeri, preavvisi più lunghi e respinta solo dopo dodici colpi. Dal secondo custode si sale, fino a 11900 per Aurexion; oltre il livello di miglioramento previsto per quel mondo la loro tempra segue chi gioca per metà, così migliorare serve sempre ma non cancella il duello.
 
 L'obiettivo è due o tre tentativi in media per custode, tranne il primo, che un giocatore attento batte subito. Si misura con un giocatore automatico di riflessi mediocri: `tools/bosses.cjs 0,1 20 1 serie` conta i tentativi di fila fino alla vittoria, `tara` traccia la probabilità di vincere al variare della forza. È una stima, non sostituisce le prove con persone.
 
@@ -124,7 +124,7 @@ La prima sconfitta non dà nulla; ogni sconfitta di fila successiva vale +6% di 
 Tutte si riaccendono da sole: la prima in circa 7 secondi, le altre in 14. Una serie completa vale poco più di mezza brace: combattere resta la via più rapida, aspettare non è più un vicolo cieco. Le ricariche dei poteri sono più lunghe di circa un terzo.
 
 ## Voce dei personaggi
-Frasi brevi, niente sentenze. Bastiana è ligia, Tamburante gioviale, Orogante vuole stare solo, Volterra è sicura di sé e pungente, Origamo dotto e permaloso, Nastria scherza quando ha paura, Cometa va al punto, Falena osserva, Morsa è stanco, Clessidra ha già visto tutto, Mawra ha fame, Zenit porta un peso. Orvane è orgoglioso, preciso, di parola.
+Frasi brevi, niente sentenze. Aurelia è ligia, Brontar gioviale, Gravorn vuole stare solo, Vittoria è sicura di sé e pungente, Ilarion dotto e permaloso, Lùmina scherza quando ha paura, Asteria va al punto, Velmira osserva, Mordek è taciturno, Ticèra ha già visto tutto, Voragha ha fame, Aurexion parla con dodici voci. Vhaldris è orgoglioso, preciso, di parola.
 
 ## Fluidità
 Quattro gradini di qualità; in automatico il gioco misura cento fotogrammi alla volta e scende se serve, senza insistere se scendere non aiuta. Dietro i menu a tutto schermo e in pausa il motore si ferma.
@@ -154,13 +154,10 @@ Le misure dei menu sono in una unità propria e la pagina si riduce finché tutt
 Dove questa parte contraddice le precedenti, vale questa.
 
 ## Che cosa prende il re
-Non il custode, la sua anima. Il corpo si spegne in ginocchio e resta sotto il sole spento; l'anima esce come una sagoma chiara del custode, il re la richiama e la chiude in una lanterna d'oro che sale alla corona. Le lanterne stanno nel Reliquiario, dove si parla con le anime e si sceglie quali tributi portare. Il tipo del re stregone che tratta con le anime regge tutta la storia: Orvane le prende per arrivare a ciò che ha preso il suo popolo, e le rende alla fine.
+Non il custode, la sua anima. Il corpo si spegne in ginocchio e resta sotto il sole spento; l'anima esce come una sagoma chiara del custode, il re la richiama e la chiude in una lanterna d'oro che sale alla corona. Le lanterne stanno nel Reliquiario, dove si parla con le anime e si sceglie quali tributi portare. 
 
-## Orvane
-Re di Valdrava, piccolo regno di montagna; scienziato e stregone. La maschera copre il volto bruciato mentre teneva le porte della città. Orgoglioso ("il re di Valdrava non si sbaglia"), di parola, cortese, convinto di dover fare da solo ciò che nessuno ha fatto. Cappuccio, maschera di porcellana, eclissi dietro la testa.
-
-## Custodi
-Ognuno si comporta come il suo tipo: la guardiana che si rimprovera di aver obbedito invece di aprire; il signore del tuono spaccone e generoso; il colosso con un io quieto dentro; l'inventrice rivale di un altro genio; il mago che riconosce la magia proibita; l'acrobata che scherza; il veterano a cui hanno fatto eseguire ordini che non ricorda. Gli oggetti simbolo restano nostri: il portello stagno di Bastiana, il maglio da timpano di Tamburante.
+## Protagonista e custodi
+Vedi la versione 7.1.
 
 ## Potenziamento
 Limite per statistica = 3 + anime prese, fino a 10. Non impedisce mai di arrivare al livello consigliato (servono in media (2 + 4n)/6 punti per statistica contro un limite di 3 + n), ma impedisce di riversare tutto in una sola statistica all'inizio. Ridistribuire rende esattamente le scintille spese, perché il prezzo dipende solo dal livello.
@@ -178,10 +175,38 @@ Grado = mondi il cui primo livello è finito (da I a XII); ogni grado insegna un
 Lanterne da accendere insieme, campane da ripetere, leve, bersagli, sigilli in ordine, specchi, sfere, stelle, fiamma da portare. Una riga dice sempre che cosa fare e a che punto sei. I colpi larghi (oltre 260 px) non valgono negli enigmi con un ordine.
 
 ## Prove dei custodi
-Bastiana non ha velo: si colpisce quando ha lanciato lo scudo. Gli altri sono protetti finché non si supera la prova: gong, lastra incrinata, bombe rispedite, sigilli in ordine, nastri tagliati con lo Scatto, schegge, lanterne, ancora, luce, stella. Zenit le mescola, una per fase. Superata la prova il custode cade e resta scoperto.
+Aurelia non ha velo: si colpisce quando ha lanciato lo scudo. Gli altri sono protetti finché non si supera la prova: gong, lastra incrinata, bombe rispedite, sigilli in ordine, nastri tagliati con lo Scatto, schegge, lanterne, ancora, luce, stella. Aurexion le mescola, una per fase. Superata la prova il custode cade e resta scoperto.
 
 ## Equilibrio
 Misurato con un giocatore automatico in Normale, ai potenziamenti consigliati: circa due tentativi a custode, il primo quasi sempre subito. Col solo colpo base, zero vittorie dal secondo in poi.
 
 ## Schermate
 Ogni schermata mostra ciò che serve in quel momento: in pausa i potenziamenti e l'obiettivo; dopo una sconfitta il consiglio sul custode, Riprova, Potenziamenti e, se si è indietro, il livello da rigiocare. Il menu si riempie man mano che le voci servono.
+
+# Versione 7.1: personaggi nuovi
+Nomi, carattere, modo di combattere e gran parte dell'aspetto vengono dal documento sui personaggi. Dove questa parte contraddice le precedenti, vale questa.
+
+## Storia
+Vhaldris governa il Vespro, dove non fa giorno da nove anni perché i dodici custodi decidono ognuno per sé. La sua conclusione è che dodici volontà creano disordine e che ne basta una. Non alza mai la voce, non spiega due volte, mette gli avversari davanti a due perdite. I custodi rispondono aiutandosi. Aurexion è ciò che resta di un sovrano che ebbe la stessa idea e fuse i dodici soli: è lo specchio di quello che Vhaldris può diventare. Il finale non lo redime: ascolterà, ma decidere resta a lui.
+
+## Aspetto
+| Personaggio | Segni |
+|---|---|
+| Vhaldris | ossidiana, grafite e blu notte; maschera di bronzo brunito con una sola feritoia obliqua; corona di lame d'ottone aperta a ventaglio; sole eclissato sul petto; mantello a lembi con fodera ruggine; dodici schegge di luce, una per potere |
+| Aurelia | cappa d'avorio e petrolio, corona civica in bronzo, scudo ottagonale con il nucleo miele |
+| Brontar | barba ramata, fasce color temporale, maglio a campana, cinque campane sospese |
+| Gravorn | basalto scuro con vene di rame acceso, colonne esagonali sulle spalle |
+| Vittoria | ottone, nero e petrolio, caldaia sulla schiena, occhiali a tre lenti, due droni insetto |
+| Ilarion | vesti geometriche avorio, indaco e prugna, ciocca bianca, fogli in orbita |
+| Lùmina | magenta e panna, rocchetti alla cintura, ago lungo |
+| Asteria | bianco e blu notte con costellazioni d'oro sottili, capelli d'argento sospesi |
+| Velmira | nero fumo e violetto, visiera sottile, mantello a quattro lembi, due lame curve |
+| Mordek | elmo da palombaro, collare di rame, braccio a tenaglia |
+| Ticèra | casco con lente e antenna, zaino, due bastoni a lancetta |
+| Voragha | armatura violacea e bronzo, maschera chiara con una fenditura, sette frammenti di mondi |
+| Aurexion | veste avorio e oro incrinata di colori, aureola spezzata in dodici |
+
+I nemici hanno sagome nuove (`src/art/enemies.ts`); per mondo cambiano i colori e il cimiero.
+
+## Poteri
+Ogni colore è quello del custode: Egida avorio e miele, Tempesta giallo, Titano rame, Prisma ciano, Soglia indaco, Nastro magenta, Orbita oro e azzurro, Falcata rosso spento, Pistone ghiaccio, Ora Ferma turchese, Nova viola e bronzo, Eclissi Totale bianco.

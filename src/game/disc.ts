@@ -6,7 +6,7 @@ import type { Target } from './entities';
 import type { Hero } from './hero';
 
 /**
- * Il Disco Nero: un piccolo sole spento che obbedisce ai gesti del re. Orvane non mena fendenti, comanda.
+ * Il Disco Nero: un piccolo sole spento che obbedisce ai gesti del re. Vhaldris non mena fendenti, comanda.
  * Ogni mossa è una riga: quanto dura, quando ferisce, che area copre e come spinge.
  */
 export interface Move { dur: number; a0: number; a1: number; next: number; dmg: number; w: number; h: number; ox: number; oy: number; kb: number; up: number; stop: number; lunge: number; big?: boolean }

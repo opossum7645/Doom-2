@@ -1,4 +1,4 @@
-# Dodici Soli: l'ascesa del Re Eclisse
+# Dodici Soli: l'ascesa del Sovrano del Vespro
 
 Arcade platform 2D originale per telefono e computer. Phaser 3, TypeScript, HTML5/CSS, PWA, IndexedDB, Service Worker.
 Gioco originale: personaggi, nomi, mondi, livelli, grafica, musica ed effetti sono creati per questo gioco; tutto è disegnato e sintetizzato dal codice.
