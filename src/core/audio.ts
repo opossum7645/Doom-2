@@ -5,7 +5,7 @@ import { save } from './save';
 /** Tutto l'audio è sintetizzato: nessun campione, nessun download. */
 let ac: AudioContext | null = null, master: GainNode, musicBus: GainNode, sfxBus: GainNode, duckBus: GainNode, noiseBuf: AudioBuffer, delay: DelayNode, hall: ConvolverNode;
 export function unlockAudio() {
-  if (ac) { if (ac.state === 'suspended') void ac.resume(); return; }
+  if (ac) { if ((ac.state as string) !== 'running') void ac.resume().catch(() => {}); return; }
   try {
     ac = new AudioContext({ latencyHint: 'interactive' }); const comp = ac.createDynamicsCompressor(); comp.threshold.value = -16; comp.ratio.value = 5; comp.connect(ac.destination);
     master = ac.createGain(); master.gain.value = 0.9; master.connect(comp);
@@ -19,7 +19,7 @@ export function unlockAudio() {
   } catch { ac = null; }
 }
 export function applyVolumes() { if (!ac) return; musicBus.gain.value = save.settings.music * 0.55; sfxBus.gain.value = save.settings.sfx * 0.8; }
-document.addEventListener('visibilitychange', () => { if (!ac) return; if (document.hidden) void ac.suspend(); else void ac.resume(); });
+document.addEventListener('visibilitychange', () => { if (!ac) return; if (document.hidden) void ac.suspend().catch(() => {}); else void ac.resume().catch(() => {}); }); // dopo una chiamata iOS lascia l'audio «interrotto»: lo riprende il primo tocco
 
 function tone(f0: number, f1: number, t: number, type: OscillatorType, v: number, at = 0, atk = 0.004, dest: AudioNode = sfxBus) {
   if (!ac) return; const n = ac.currentTime + at, o = ac.createOscillator(), g = ac.createGain(); o.type = type; o.frequency.setValueAtTime(Math.max(20, f0), n); o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), n + t);

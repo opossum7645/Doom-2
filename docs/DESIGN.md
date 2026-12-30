@@ -104,3 +104,25 @@ Orvane chiese aiuto ai dodici custodi e nessuno lasciò il proprio posto. Prende
 
 ## Tocco
 Il doppio tocco del sistema (lente, selezione, ingrandimento) è annullato ovunque tranne nei campi di testo; i pulsanti restano rapidi (`src/core/tocco.ts`).
+
+# Quinta edizione
+
+## Equilibrio
+Il colpo base vale 7 (era 11) e cresce del 3% a grado, oltre che con i miglioramenti: all'inizio un fante cade in quattro colpi. I custodi partono da 1700 di vita e arrivano a 15000; oltre il livello di miglioramento previsto per quel mondo la loro tempra segue chi gioca per metà, così migliorare serve sempre ma non cancella il duello.
+
+L'obiettivo è due o tre tentativi in media per custode. Si misura con un giocatore automatico di riflessi mediocri: `tools/bosses.cjs 0,1 20 1 serie` conta i tentativi di fila fino alla vittoria, `tara` traccia la probabilità di vincere al variare della forza. È una stima, non sostituisce le prove con persone.
+
+## Non si vince martellando
+Sette colpi ravvicinati (tre contro chi sfugge di più) a un custode che non è scoperto lo portano alla respinta: segno rosso, poi un'onda attorno a lui. Quando è scoperto si può insistere.
+
+## Studio
+La prima sconfitta non dà nulla; ogni sconfitta di fila successiva vale +6% di danni contro quel custode, fino al 30%. Lo dice la schermata di sconfitta. Vincendo si azzera. Dal secondo tentativo la presentazione viene saltata.
+
+## Braci
+Tutte si riaccendono da sole: la prima in circa 7 secondi, le altre in 14. Una serie completa vale poco più di mezza brace: combattere resta la via più rapida, aspettare non è più un vicolo cieco. Le ricariche dei poteri sono più lunghe di circa un terzo.
+
+## Voce dei personaggi
+Frasi brevi, niente sentenze. Bastiana è ligia, Tamburante gioviale, Orogante vuole stare solo, Volterra è sicura di sé e pungente, Origamo dotto e permaloso, Nastria scherza quando ha paura, Cometa va al punto, Falena osserva, Morsa è stanco, Clessidra ha già visto tutto, Mawra ha fame, Zenit porta un peso. Orvane è orgoglioso, preciso, di parola.
+
+## Fluidità
+Quattro gradini di qualità; in automatico il gioco misura cento fotogrammi alla volta e scende se serve, senza insistere se scendere non aiuta. Dietro i menu a tutto schermo e in pausa il motore si ferma.

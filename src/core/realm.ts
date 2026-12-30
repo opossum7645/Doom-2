@@ -18,3 +18,6 @@ export const arenaOpen = () => save.powers.length >= 2;
 export const featDone = (id: string) => { const f = FEATS.find((q) => q.id === id)!; return f.get(save) >= f.need; };
 export const featsReady = () => FEATS.filter((f) => !save.feats.includes(f.id) && f.get(save) >= f.need).length;
 export function claim(id: string) { const f = FEATS.find((q) => q.id === id)!; if (save.feats.includes(id) || f.get(save) < f.need) return 0; save.feats.push(id); save.sparks += f.prize; persist(true); return f.prize; }
+/** Sconfitte di fila contro un custode: 0, 0, +6%, +12%... fino a +30% di danni. Si azzera vincendo. */
+export const studyAt = (fails: number) => 1 + Math.min(5, Math.max(0, fails - 1)) * 0.06;
+export const study = (s: { boss: unknown; world: number; mode: string; kind?: number }) => (s.kind === 2 && !s.mode ? studyAt(save.fails[s.world] ?? 0) : 1);

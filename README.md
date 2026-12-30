@@ -4,6 +4,14 @@ Arcade platform 2D originale per telefono e computer. Phaser 3, TypeScript, HTML
 Gioco originale: personaggi, nomi, mondi, livelli, grafica, musica ed effetti sono creati per questo gioco; tutto è disegnato e sintetizzato dal codice.
 
 
+## Novità della quinta edizione
+- **Equilibrio:** il colpo base parte più debole e cresce col grado; i custodi crescono di mondo in mondo e seguono in parte i miglioramenti. Obiettivo: due o tre tentativi in media per custode, misurati con `tools/bosses.cjs`.
+- **Respinta e studio:** chi martella un custode che non è scoperto viene respinto; dalla seconda sconfitta di fila si guadagna un 6% di danni a tentativo, fino al 30%.
+- **Braci:** si riaccendono tutte da sole, piano. Colpire resta molto più veloce.
+- **Storia:** battute asciutte, un carattere riconoscibile per ogni custode.
+- **Installazione guidata** secondo il dispositivo, e progressi trasferibili con un codice.
+- **Fluidità:** qualità automatica, meno passaggi grafici, motore fermo dietro i menu.
+
 ## Novità della quarta edizione
 - **Braci:** l'energia è fatta di fiamme intere. Si accendono colpendo, non aspettando; ogni potere ne costa da una a tre.
 - **Segni:** sopra un custode che prepara un attacco compare un segno. Oro: un colpo pesante lo interrompe. Rosso: scatta.
@@ -36,9 +44,11 @@ Dettagli in `docs/DESIGN.md`.
 - `npm test` verifica con la fisica reale che ogni modulo di livello sia superabile con i soli comandi di base.
 
 ## Pubblicazione
-Il gioco è online su **https://opossum7645.github.io/Doom-2/** e funziona con entrambe le modalità di **Settings > Pages > Source**:
-- **Deploy from a branch** (`main`, `/ (root)`): GitHub serve il gioco compilato che si trova nella radice (`index.html`, `assets/`, `icons/`, `sw.js`). Dopo una modifica ai sorgenti esegui `npm run pubblica` e carica anche quei file, che non vanno modificati a mano.
-- **GitHub Actions**: a ogni modifica su `main` il sito viene ricompilato e pubblicato da solo, se i test passano.
+Il gioco è online su **https://opossum7645.github.io/Dodici-soli/**, servito dal repository pubblico `Dodici-soli`, che contiene solo il gioco compilato. I sorgenti stanno qui.
+1. `npm run build` (e `tools/apk.sh` per l'app Android).
+2. `node tools/pubblica.mjs ../percorso/Dodici-soli` copia il risultato nel repository pubblico: poi si carica quello.
+
+La radice di questo repository contiene solo un rimando al nuovo indirizzo.
 
 ## Installarlo sul telefono
 1. Apri l'indirizzo qui sopra dal telefono.
@@ -48,7 +58,7 @@ Il gioco è online su **https://opossum7645.github.io/Doom-2/** e funziona con e
 ## App Android
 `tools/apk.sh` crea `consegna/dodici-soli.apk`: contiene tutto il gioco e funziona senza rete. Istruzioni e pacchetti necessari sono in cima al file. La chiave di firma non va mai caricata nel repository; senza la stessa chiave non si possono aggiornare le app già installate. `node tools/apk.cjs` prova il contenuto dell'APK.
 
-In alternativa a Pages, il contenuto di `dist/` funziona su qualsiasi hosting statico HTTPS.
+Il contenuto di `dist/` funziona su qualsiasi hosting statico HTTPS.
 
 ## Comandi
 | Azione | Touch | Tastiera | Gamepad |
@@ -66,6 +76,8 @@ In alternativa a Pages, il contenuto di `dist/` funziona su qualsiasi hosting st
 Con Playwright disponibile e `npx vite --port 5199` avviato: `node tools/levels.cjs 0,1`, `node tools/ambush.cjs 4 3`, `node tools/bosses.cjs 0,1`, `node tools/powers.cjs`, `node tools/buttons.cjs`. `tools/e2e.cjs` usa invece la build (`npx vite preview --port 5210`).
 
 `node tools/avvio.cjs` prova l'avvio del sito pubblicato in condizioni sfavorevoli (senza rete, telefoni meno recenti, archivio bloccato, file mancanti).
+
+`node tools/web.cjs` prova installazione guidata, trasferimento dei progressi, tasto Indietro e perdita della scheda grafica; `node tools/fluidita.cjs` confronta il costo di un fotogramma.
 
 `node tools/regno.cjs` prova dialoghi, cattura, Segrete, rivincita e Arena.
 

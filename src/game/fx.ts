@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { clamp, easeOut, hex, lerp, pick, rand, TAU } from '../core/math';
 import { canvas, glow } from '../art/paint';
+import { lean, parts } from '../core/quality';
 import { save } from '../core/save';
 import type { GameScene } from './scene';
 
@@ -31,10 +32,10 @@ export function ensureFxAtlas(s: Phaser.Scene) {
 }
 interface Timed { t: number; max: number; f: (a: G2, n: G2, k: number) => void }
 export class Fx {
-  pool: P[] = []; idx = 0; layN: Phaser.GameObjects.Container; layA: Phaser.GameObjects.Container; gA: G2; gN: G2; gB: G2; timed: Timed[] = []; shakeAmt = 0; flashA = 0; flashC = 0xffffff; q = 1;
+  pool: P[] = []; idx = 0; layN: Phaser.GameObjects.Container; layA: Phaser.GameObjects.Container; gA: G2; gN: G2; gB: G2; timed: Timed[] = []; shakeAmt = 0; flashA = 0; flashC = 0xffffff; get q() { return parts(); }
   texts: { t: Phaser.GameObjects.Text; life: number; vy: number }[] = []; ti = 0; flashImg: Phaser.GameObjects.Rectangle; vign: Phaser.GameObjects.Image;
   constructor(public s: GameScene) {
-    ensureFxAtlas(s); this.q = { alta: 1, media: 0.6, bassa: 0.35 }[save.settings.quality];
+    ensureFxAtlas(s);
     this.gB = s.add.graphics().setDepth(18); this.layN = s.add.container(0, 0).setDepth(55); this.gN = s.add.graphics().setDepth(56);
     this.layA = s.add.container(0, 0).setDepth(60); this.gA = s.add.graphics().setDepth(61).setBlendMode(Phaser.BlendModes.ADD);
     const mk = (n: number, add: boolean) => { for (let i = 0; i < n; i++) { const im = s.add.image(0, 0, 'fx', 'dot').setVisible(false); if (add) im.setBlendMode(Phaser.BlendModes.ADD); (add ? this.layA : this.layN).add(im); this.pool.push({ im, on: false, add, x: 0, y: 0, vx: 0, vy: 0, g: 0, drag: 0, t: 0, life: 1, s0: 1, s1: 0, a: 1, vr: 0, stretch: false }); } };
@@ -64,7 +65,7 @@ export class Fx {
     for (const t of this.texts) if (t.life > 0) { t.life -= raw; t.vy += 160 * raw; t.t.y += t.vy * raw; t.t.setAlpha(clamp(t.life * 3, 0, 1)); if (t.life <= 0) t.t.setVisible(false); }
     this.shakeAmt = Math.max(0, this.shakeAmt - raw * (this.shakeAmt * 5 + 6)); const v = this.s.view;
     this.flashA = Math.max(0, this.flashA - raw * 3.4); this.flashImg.setPosition(v.x - 10, v.y - 10).setSize(v.w + 20, v.h + 20).setFillStyle(this.flashC, 1).setAlpha(this.flashA);
-    this.vign.setPosition(v.x - 4, v.y - 4).setDisplaySize(v.w + 8, v.h + 8);
+    this.vign.setVisible(!lean()).setPosition(v.x - 4, v.y - 4).setDisplaySize(v.w + 8, v.h + 8);
   }
   begin() { this.gA.clear(); this.gN.clear(); this.gB.clear(); }
   shake(a: number) { if (save.settings.shake) this.shakeAmt = Math.min(26, Math.max(this.shakeAmt, a)); }

@@ -11,9 +11,9 @@ import type { GameScene } from './scene';
 
 export const FOE_OF: Record<string, FoeKind> = { 1: 'fante', 2: 'tiratore', 3: 'volante', 4: 'scudiero', 5: 'torretta', 6: 'saltatore', 7: 'bomba' };
 const ST: Record<FoeKind, { hp: number; w: number; h: number; sp: number; dmg: number; val: number }> = {
-  fante: { hp: 34, w: 34, h: 64, sp: 92, dmg: 11, val: 3 }, tiratore: { hp: 28, w: 34, h: 64, sp: 70, dmg: 9, val: 4 }, volante: { hp: 24, w: 38, h: 40, sp: 130, dmg: 10, val: 3 }, scudiero: { hp: 74, w: 50, h: 86, sp: 58, dmg: 15, val: 7 },
-  torretta: { hp: 50, w: 46, h: 62, sp: 0, dmg: 9, val: 5 }, saltatore: { hp: 44, w: 44, h: 50, sp: 0, dmg: 12, val: 4 }, bomba: { hp: 14, w: 38, h: 50, sp: 175, dmg: 18, val: 3 },
-  giostra: { hp: 46, w: 44, h: 82, sp: 110, dmg: 16, val: 6 }, araldo: { hp: 32, w: 38, h: 78, sp: 84, dmg: 8, val: 7 }, mortaio: { hp: 42, w: 54, h: 52, sp: 34, dmg: 14, val: 5 },
+  fante: { hp: 28, w: 34, h: 64, sp: 92, dmg: 11, val: 3 }, tiratore: { hp: 22, w: 34, h: 64, sp: 70, dmg: 9, val: 4 }, volante: { hp: 18, w: 38, h: 40, sp: 130, dmg: 10, val: 3 }, scudiero: { hp: 58, w: 50, h: 86, sp: 58, dmg: 15, val: 7 },
+  torretta: { hp: 40, w: 46, h: 62, sp: 0, dmg: 9, val: 5 }, saltatore: { hp: 34, w: 44, h: 50, sp: 0, dmg: 12, val: 4 }, bomba: { hp: 14, w: 38, h: 50, sp: 175, dmg: 18, val: 3 },
+  giostra: { hp: 38, w: 44, h: 82, sp: 110, dmg: 16, val: 6 }, araldo: { hp: 26, w: 38, h: 78, sp: 84, dmg: 8, val: 7 }, mortaio: { hp: 34, w: 54, h: 52, sp: 34, dmg: 14, val: 5 },
 };
 export const FOE_INFO: Record<FoeKind, [string, string]> = { fante: ['Fante', 'Carica il braccio prima di colpire: anticipalo'], tiratore: ['Tiratore', 'Si ferma per mirare: è il momento di avvicinarsi'], volante: ['Volante', 'Si ferma in aria prima della picchiata: colpiscilo lì o spostati'], scudiero: ['Scudiero', 'Para davanti: colpiscilo alle spalle o con un colpo pesante'], torretta: ['Torretta', 'Non si muove. Aggirala o colpiscila tra uno sparo e l’altro'], saltatore: ['Saltatore', 'Guarda la sua ombra e spostati prima che atterri'], bomba: ['Bomba', 'Quando lampeggia, allontanati: ferisce anche i suoi compagni'], giostra: ['Giostra', 'Carica in linea retta: falla sbattere e resterà stordita'], araldo: ['Araldo', 'Protegge i compagni con la sua lanterna: eliminalo per primo'], mortaio: ['Mortaio', 'Mira a dove stai andando: cambia direzione'] };
 /** Quando ciascuno sarebbe pronto ad attaccare: chi non ha il turno aspetta un soffio prima. */

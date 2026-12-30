@@ -5,6 +5,7 @@ import { input } from '../core/input';
 import { sfx, vibrate } from '../core/audio';
 import { lvl, save } from '../core/save';
 import { bus } from '../core/bus';
+import { poor } from '../core/quality';
 import { SKINS } from '../data/skins';
 import { COMBO_WINDOW, comboOf, POWERS, powerById } from '../data/powers';
 import { makeBody, makeMove, HERO, stepHero, TILE, type MoveInput } from '../sim/physics';
@@ -13,7 +14,7 @@ import { Cape } from './cape';
 import { castPower, castCombo, crownBurst, mark } from './powers';
 import type { Target } from './entities';
 import { Disc, MOVES } from './disc';
-import { has, trib } from '../core/realm';
+import { has, trib, grade, study } from '../core/realm';
 import type { Stats } from '../data/realm';
 import type { GameScene } from './scene';
 
@@ -27,7 +28,7 @@ export class Hero {
     this.b = makeBody(x, y, HERO.w, HERO.h); this.skin = SKINS.find((k) => k.id === save.skin) ?? SKINS[0];
     const def = heroDef(this.skin.id, POWERS.map((p) => (save.powers.includes(p.id) ? p.color : '')), '-' + save.powers.length); const cg = s.add.graphics().setDepth(39);
     this.cape = new Cape(cg, this.skin.cloth, this.skin.hem); this.rig = new Rig(s, def); this.rig.root.setDepth(40); this.rig.scale = 0.88; this.eyeCol = hex(this.skin.glow); this.rig.tintOnly('eye', this.eyeCol); this.rig.tintOnly('core', this.eyeCol);
-    this.maxHp = 100 + lvl('vita') * 20; this.hp = this.maxHp; this.maxEn = 4 + (lvl('energia') >> 1) + (has('freddo') ? 1 : 0); this.en = 2; this.power = 1 + lvl('forza') * 0.12; this.safe = { x, y }; this.disc = new Disc(this); if (has('assoluto')) this.power *= 1.2; this.m.extra = trib(5) ? 1 : 0;
+    this.maxHp = 100 + lvl('vita') * 20; this.hp = this.maxHp; this.maxEn = 4 + (lvl('energia') >> 1) + (has('freddo') ? 1 : 0); this.en = 2; this.power = 1 + lvl('forza') * 0.12; this.safe = { x, y }; this.disc = new Disc(this); this.power *= 1 + grade() * 0.03; if (has('assoluto')) this.power *= 1.2; this.study = study(s); this.m.extra = trib(5) ? 1 : 0;
   }
   boon(id: string) { return this.boons[id] ?? 0; }
   discCol(): [number, number] { return this.strT > 0 ? [0xffb03a, 0xffe0a0] : this.reflexT > 0 ? [0xffffff, hex(this.skin.glow)] : [hex(this.skin.hem), hex(this.skin.glow)]; }
@@ -35,15 +36,17 @@ export class Hero {
   lv(id: string) { return lvl('p-' + id); }
   box() { return { x: this.b.x - 13, y: this.b.y - 72, w: 26, h: 68 }; }
   touch(x: number, y: number, w: number, h: number) { const b = this.box(); return this.alive && b.x < x + w && b.x + b.w > x && b.y < y + h && b.y + b.h > y; }
-  get dmgMul() { return this.power * (1 + this.boon('lama') * 0.2) * (this.strT > 0 ? 1.5 : 1) * (this.totalT > 0 ? 1.6 : 1); }
-  /** Le braci si accendono combattendo: una serie completa ne vale una. Aspettare ne riaccende una sola, la prima. */
+  get dmgMul() { return this.power * this.study * (1 + this.boon('lama') * 0.2) * (this.strT > 0 ? 1.5 : 1) * (this.totalT > 0 ? 1.6 : 1); }
+  /** Le braci si riaccendono da sole, piano (una ogni quattordici secondi); colpire fa molto prima. */
   ember(v: number) { if (this.totalT > 0) return; const was = Math.floor(this.en); this.en = Math.min(this.maxEn, this.en + v * (1 + lvl('energia') * 0.12) * [1, 1.25, 1.5][trib(3)] * (1 + this.boon('energia') * 0.5) * (this.s.slowT > 0 && this.lv('ora') > 1 ? 2 : 1)); if (Math.floor(this.en) > was) { sfx('brace'); bus.emit('ember', Math.floor(this.en)); } }
+  /** Chi perde contro un custode lo studia: dalla seconda sconfitta si colpisce un po' più forte, così nessun duello diventa un muro. */
+  study = 1;
   /** Quante braci costa un potere adesso: il secondo di una Congiunzione ne costa una in meno. */
   cost(id: string) { const c = powerById(id).cost; return this.totalT > 0 ? 0 : id === 'orbita' && this.orbs.length ? 0 : id === 'nastro' && this.hook() ? 0 : this.pairs(id) ? Math.max(0, c - 1) : c; }
   pairs(id: string) { return this.lastCastT > 0 && this.lastCast !== id && !!comboOf(this.lastCast, id); }
   private hook() { const R = 430 + (this.lv('nastro') > 0 ? 130 : 0); return this.s.hooks.some((k) => Math.hypot(k.x - this.x, k.y - (this.y - 44)) < R && (sign(k.x - this.x) === this.facing || Math.abs(k.x - this.x) < 60) && k.y < this.y); }
   gainCrown(v: number) { if (this.totalT > 0) return; const was = this.crown; this.crown = clamp(this.crown + v * (1 + lvl('corona') * 0.2 + [0, 0.35, 0.7][trib(11)] + this.boon('corona') * 0.3), 0, 1); if (was < 1 && this.crown >= 1) { sfx('chime'); bus.emit('crown'); } }
-  dealt(d: number) { this.gainCrown(d / 700); this.serieT = 2.8; if (this.serieGap > 0) return; this.serieGap = 0.045; this.serie++; this.serieMax = this.stats.serie = Math.max(this.serieMax, this.serie); save.tot.serie = Math.max(save.tot.serie, this.serie); if (this.boon('fulmine') && ++this.hitN % (this.boon('fulmine') > 1 ? 6 : 10) === 0) { const t = this.s.nearest(this.x, this.y - 40, 420); if (t) this.s.lampo(t.x, 22 * this.power); } if (this.serie % 15 === 0) { this.gainCrown(0.07); save.sparks += 5; this.s.sparksGot += 5; sfx('serie'); bus.emit('serie', this.serie); } }
+  dealt(d: number) { this.gainCrown(d / 620); this.serieT = 2.8; if (this.serieGap > 0) return; this.serieGap = 0.045; this.serie++; this.serieMax = this.stats.serie = Math.max(this.serieMax, this.serie); save.tot.serie = Math.max(save.tot.serie, this.serie); if (this.boon('fulmine') && ++this.hitN % (this.boon('fulmine') > 1 ? 6 : 10) === 0) { const t = this.s.nearest(this.x, this.y - 40, 420); if (t) this.s.lampo(t.x, 22 * this.power); } if (this.serie % 15 === 0) { this.gainCrown(0.07); save.sparks += 5; this.s.sparksGot += 5; sfx('serie'); bus.emit('serie', this.serie); } }
   /** Schivata perfetta: il colpo passa attraverso l'ombra, il mondo rallenta e il prossimo fendente pesa quasi il doppio. */
   private perfect() { const s = this.s; this.perfT = 0.7; this.reflexT = 1.6; s.penT = trib(9) > 1 ? 1 : 0.5; this.stats.perf++; save.tot.perf++; this.inv = Math.max(this.inv, 0.45); this.gainCrown(0.1); this.ember(1); this.m.dodgeCd = Math.min(this.m.dodgeCd, 0.12); s.boss?.crackAdd(12); s.fx.ring(this.x, this.y - 44, 150, this.skin.glow, 0.4, 14); s.fx.burst(this.x, this.y - 44, { n: 18, tex: 'streak', col: [this.skin.glow, this.skin.hem], sp: [120, 420], s0: 0.7, stretch: true, life: [0.25, 0.5] }); s.fx.text(this.x, this.y - 112, 'perfetto', this.skin.glow, 1.25); sfx('penombra'); vibrate([12, 30, 12]); bus.emit('perfect'); }
 
@@ -63,7 +66,7 @@ export class Hero {
     for (const k of ['inv', 'hurtT', 'castT', 'shieldT', 'strT', 'comboT', 'lastCastT', 'eyeT', 'land', 'stealFree', 'markT', 'perfT', 'reflexT', 'serieT', 'serieGap'] as const) this[k] = Math.max(0, this[k] - dt);
     if (this.serieT <= 0) this.serie = 0;
     this.nose = Math.max(0, this.nose - dt); const cdk = this.totalT > 0 ? 6 : 1 + this.boon('poteri') * 0.33; for (const k in this.cds) this.cds[k] = Math.max(0, this.cds[k] - dt * cdk);
-    if (this.totalT > 0) this.en = this.maxEn; else if (this.en < 1 && play) this.en = Math.min(1, this.en + dt * 0.18);
+    if (this.totalT > 0) this.en = this.maxEn; else if (this.en < this.maxEn && play) { const was = Math.floor(this.en); this.en = Math.min(this.maxEn, this.en + dt * (this.en < 1 ? 0.14 : 0.07)); if (Math.floor(this.en) > was) { sfx('brace'); bus.emit('ember', Math.floor(this.en)); } }
     if (this.totalT > 0) { this.totalT -= dt; if (this.lv('totale') > 1) this.hp = Math.min(this.maxHp, this.hp + dt * 5); if (Math.random() < 0.5) s.fx.burst(this.x, this.y - 45, { n: 1, tex: 'streak', col: POWERS[(Math.random() * 11) | 0].color, r: 34, ang: -1.57, spread: 0.3, sp: [120, 320], s0: 0.6, stretch: true }); if (this.totalT <= 0) this.eyeT = 0; }
     const stun = this.hurtT > 0;
     const i: MoveInput = { x: 0, jump: false, jumpHeld: false, dodge: false, down: false };
@@ -95,7 +98,7 @@ export class Hero {
   }
   private squashIn(k: number) { this.rig.squash = k; }
   /** Sagome che restano indietro durante lo scatto: tre, nette, poi svaniscono. */
-  private afterimage() { const s = this.s; if (save.settings.quality === 'bassa') return; const R = this.rig.root, sx = R.scaleX, sy = R.scaleY, c = s.add.container(R.x, R.y).setScale(sx, sy).setDepth(38).setAlpha(0.55), col = hex(this.ghosts % 2 ? this.skin.hem : this.skin.glow); for (const im of this.rig.images) { if (im.blendMode === 1) continue; c.add(s.add.image(im.x, im.y, im.texture.key).setOrigin(im.originX, im.originY).setRotation(im.rotation).setScale(im.scaleX, im.scaleY).setTintFill(col)); } s.tweens.add({ targets: c, alpha: 0, duration: 230, onComplete: () => c.destroy() }); }
+  private afterimage() { const s = this.s; if (poor()) return; const R = this.rig.root, sx = R.scaleX, sy = R.scaleY, c = s.add.container(R.x, R.y).setScale(sx, sy).setDepth(38).setAlpha(0.55), col = hex(this.ghosts % 2 ? this.skin.hem : this.skin.glow); for (const im of this.rig.images) { if (im.blendMode === 1) continue; c.add(s.add.image(im.x, im.y, im.texture.key).setOrigin(im.originX, im.originY).setRotation(im.rotation).setScale(im.scaleX, im.scaleY).setTintFill(col)); } s.tweens.add({ targets: c, alpha: 0, duration: 230, onComplete: () => c.destroy() }); }
   respawn() { this.inv = 0; const wasGod = this.god; this.hurt(15, 0, true); this.god = wasGod; if (!this.alive) return; this.b.x = this.safe.x; this.b.y = this.safe.y - 2; this.b.vx = this.b.vy = 0; this.inv = 1.4; this.cape.init = false; this.plunge = false; this.s.fx.ring(this.x, this.y - 40, 90, this.skin.glow); }
 
   slowFix() { this.s.slowT = 0; this.totalT = 0; this.strT = 0; this.b.vy = Math.max(0, this.b.vy); }
@@ -143,12 +146,12 @@ export class Hero {
     for (const t of s.targets()) {
       if (t.dead || this.atkHit.has(t) || t.x + t.w / 2 < x0 || t.x - t.w / 2 > x0 + W || t.y < y0 || t.y - t.h > y0 + H) continue; this.atkHit.add(t);
       const rx = this.reflexT > 0, d = t.hurt((M.dmg + (this.move === 'tre' && end ? 6 : 0)) * this.dmgMul * (rx ? 1.8 : 1) * (end ? [1, 1.3, 1.6][trib(2)] : 1), { dir: this.move === 'aria' ? sign(t.x - this.x) || this.facing : this.facing, kb: end && this.move === 'tre' ? 400 : M.kb, up: M.up, src: 'mischia', big }); const hx = clamp(this.x + this.facing * 58, t.x - t.w / 2, t.x + t.w / 2), hy = clamp(this.y - 48, t.y - t.h + 8, t.y - 8);
-      if (d > 0) { if (rx) { this.reflexT = 0; s.boss && t.isBoss && s.boss.crackAdd(8); s.fx.impact(hx, hy, this.skin.glow, 0.1); sfx('riflesso'); s.hitstop = 0.11; } if (t.dead) { if (end) this.stats.fin++; if (air) this.stats.air++; } if (end) mark(s, this, t); s.fx.hit(hx, hy, this.facing, this.skin.glow, big || rx); s.hitstop = Math.max(s.hitstop, M.stop); s.fx.shake(big ? 7 : 3); sfx(big ? 'crit' : ['colpo1', 'colpo2', 'colpo3'][(this.atk - 1) % 3]); vibrate(big ? 22 : 9); if (this.lit) this.ember(0.04); else { this.lit = true; this.ember(end ? (this.move === 'tre' ? 0.7 : 0.5) : { tre: 0.2, alba: 0.25, reciso: 0.35 }[this.move] ?? 0.15); } if (air) { this.b.vy = Math.min(this.b.vy, this.move === 'alba' ? -520 : -170); this.m.airDodge = true; } if (this.totalT > 0) s.sunStrike(t.x, t.y); } else { this.b.vx = -this.facing * 260; }
+      if (d > 0) { if (rx) { this.reflexT = 0; s.boss && t.isBoss && s.boss.crackAdd(8); s.fx.impact(hx, hy, this.skin.glow, 0.1); sfx('riflesso'); s.hitstop = 0.11; } if (t.dead) { if (end) this.stats.fin++; if (air) this.stats.air++; } if (end) mark(s, this, t); s.fx.hit(hx, hy, this.facing, this.skin.glow, big || rx); s.hitstop = Math.max(s.hitstop, M.stop); s.fx.shake(big ? 7 : 3); sfx(big ? 'crit' : ['colpo1', 'colpo2', 'colpo3'][(this.atk - 1) % 3]); vibrate(big ? 22 : 9); if (this.lit) this.ember(0.04); else { this.lit = true; this.ember(end ? (this.move === 'tre' ? 0.45 : 0.35) : { tre: 0.13, alba: 0.18, reciso: 0.24 }[this.move] ?? 0.1); } if (air) { this.b.vy = Math.min(this.b.vy, this.move === 'alba' ? -520 : -170); this.m.airDodge = true; } if (this.totalT > 0) s.sunStrike(t.x, t.y); } else { this.b.vx = -this.facing * 260; }
     }
     for (const p of s.shots) if (!p.hero && !p.o.hard && !p.o.big && p.x > x0 && p.x < x0 + W && p.y > y0 && p.y < y0 + H) { if (p.o.boom) { p.vx = this.facing * 620; p.vy = -120; p.o = { ...p.o, hero: true, dmg: 24 * this.power }; p.hit.clear(); sfx('clang'); } else { p.kill(); sfx('hit'); this.gainCrown(0.01); } }
     s.smash(x0, y0, W, H, this.strT > 0);
   }
-  private plungeLand() { this.plunge = false; const s = this.s; s.fx.dust(this.x, this.y, 12); s.fx.ring(this.x, this.y - 6, 96, this.skin.hem, 0.3); s.fx.shake(7); sfx('slam'); s.area(this.x, this.y - 20, 92, 20 * this.dmgMul, true, true); if (s.targets().some((t) => !t.dead && Math.hypot(t.x - this.x, t.y - this.y) < 92 + t.w / 2)) this.ember(0.35); this.land = 0.16; this.b.vy = 0; if (has('cratere')) for (const d of [-1, 1]) s.addZone(s.zone(this.x + d * 50, this.y, { style: 'onda', vx: d * 460, life: 0.6, w: 46, h: 56, dmg: 13 * this.dmgMul, hero: true, col: this.skin.hem })); s.smash(this.x - 60, this.y - 30, 120, 50, false); }
+  private plungeLand() { this.plunge = false; const s = this.s; s.fx.dust(this.x, this.y, 12); s.fx.ring(this.x, this.y - 6, 96, this.skin.hem, 0.3); s.fx.shake(7); sfx('slam'); s.area(this.x, this.y - 20, 92, 20 * this.dmgMul, true, true); if (s.targets().some((t) => !t.dead && Math.hypot(t.x - this.x, t.y - this.y) < 92 + t.w / 2)) this.ember(0.25); this.land = 0.16; this.b.vy = 0; if (has('cratere')) for (const d of [-1, 1]) s.addZone(s.zone(this.x + d * 50, this.y, { style: 'onda', vx: d * 460, life: 0.6, w: 46, h: 56, dmg: 13 * this.dmgMul, hero: true, col: this.skin.hem })); s.smash(this.x - 60, this.y - 30, 120, 50, false); }
 
   cast(slot: number) {
     const id = save.loadout[slot]; if (!id || this.beamT > 0 || this.zipT > 0) { if (!id) sfx('deny'); return; }

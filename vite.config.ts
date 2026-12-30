@@ -6,13 +6,17 @@ import { defineConfig, type Plugin } from 'vite';
 /** Service worker con precache completo: dopo la prima apertura il gioco funziona senza rete. */
 const offline = (): Plugin => ({ name: 'offline', apply: 'build', closeBundle() {
   const dir = 'dist', all: string[] = []; const walk = (d: string) => readdirSync(d, { withFileTypes: true }).forEach((e) => (e.isDirectory() ? walk(join(d, e.name)) : all.push(relative(dir, join(d, e.name)).replace(/\\/g, '/')))); walk(dir);
-  const files = all.filter((f) => f !== 'sw.js' && !f.endsWith('.woff')), h = createHash('sha1'); files.forEach((f) => h.update(f).update(readFileSync(join(dir, f)))); const v = 'soli-' + h.digest('hex').slice(0, 10);
-  writeFileSync(join(dir, 'sw.js'), `const V=${JSON.stringify(v)},F=${JSON.stringify(['./', ...files.map((f) => './' + f)])};
+  const files = all.filter((f) => f !== 'sw.js' && !f.endsWith('.woff')), h = createHash('sha1'); files.forEach((f) => h.update(f).update(readFileSync(join(dir, f)))); const v = h.digest('hex').slice(0, 10);
+  // Il nome della cache contiene l'indirizzo: due copie del gioco sullo stesso dominio non si cancellano a vicenda.
+  writeFileSync(join(dir, 'sw.js'), `const S=new URL('./',location).pathname,P='gioco|'+S+'|',V=P+${JSON.stringify(v)},F=${JSON.stringify(['./', ...files.map((f) => './' + f)])},I={ignoreSearch:true,ignoreVary:true};
+const mine=u=>caches.open(V).then(c=>c.match(u,I));
+const old=async n=>{if(n===V)return false;if(n.startsWith(P))return true;if(!n.startsWith('soli-'))return false;const k=await(await caches.open(n)).keys();return !k.length||new URL(k[0].url).pathname.startsWith(S)};
 self.addEventListener('install',e=>e.waitUntil(caches.open(V).then(c=>c.addAll(F.map(u=>new Request(u,{cache:'reload'})))).then(()=>self.skipWaiting())));
-self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x.startsWith('soli-')&&x!==V).map(x=>caches.delete(x)))).then(()=>self.clients.claim())));
-self.addEventListener('fetch',e=>{const r=e.request;if(r.method!=='GET'||new URL(r.url).origin!==location.origin)return;
- if(r.mode==='navigate'){e.respondWith(fetch(r).then(x=>x.ok?x:Promise.reject()).catch(()=>caches.match('./',{ignoreSearch:true,ignoreVary:true})));return}
- e.respondWith(caches.match(r,{ignoreSearch:true,ignoreVary:true}).then(x=>x||fetch(r)))});
+self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.map(async x=>await old(x)&&caches.delete(x)))).then(()=>self.clients.claim())));
+self.addEventListener('fetch',e=>{const r=e.request,u=new URL(r.url);if(r.method!=='GET'||u.origin!==location.origin||u.pathname.endsWith('.apk'))return;
+ if(r.mode==='navigate'){const net=fetch(u.pathname+u.search,{cache:'no-cache'}).then(x=>x.ok?x:Promise.reject());net.catch(()=>{});
+  const slow=new Promise((_,no)=>setTimeout(no,3500));e.respondWith(Promise.race([net,slow]).catch(()=>mine('./').then(x=>x||net)));return}
+ e.respondWith(mine(r).then(x=>x||fetch(r)))});
 `); } });
 /** Versione in un solo file HTML, comoda da provare o inviare. */
 const oneFile = (): Plugin => ({ name: 'un-file', enforce: 'post', generateBundle(_o, b) {

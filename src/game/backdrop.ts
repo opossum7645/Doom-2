@@ -1,3 +1,4 @@
+import { lean } from '../core/quality';
 import Phaser from 'phaser';
 import { hex, lerp, mix, rand, rgba, TAU } from '../core/math';
 import { canvas, glow } from '../art/paint';
@@ -11,6 +12,8 @@ function sunTex(w: WorldDef) {
   const g = c.createRadialGradient(-20, -24, 6, 0, 0, 92); g.addColorStop(0, '#ffffff'); g.addColorStop(0.5, mix(w.sun, '#ffffff', 0.62)); g.addColorStop(1, w.sun); c.fillStyle = g; c.beginPath(); c.arc(0, 0, 90, 0, TAU); c.fill(); return cv;
 }
 /** Cielo, sole eclissabile, tre strati in parallasse, atmosfera in movimento. */
+/** Righe vuote in cima a ogni fondale: non si disegnano, perché anche il trasparente costa (misurate da tools/vuoto.cjs). */
+const VOID = [[167, 147, 87], [216, 175, 146], [225, 238, 197], [142, 3, 56], [193, 127, 140], [175, 131, 148], [146, 47, 230], [181, 35, 46], [225, 212, 302], [233, 267, 250], [180, 180, 171], [237, 159, 221]];
 export class Backdrop {
   sky: Phaser.GameObjects.Image; sun: Phaser.GameObjects.Image; moon: Phaser.GameObjects.Image; halo: Phaser.GameObjects.Image; layers: Phaser.GameObjects.Image[][] = []; keys: string[] = []; motes: { im: Phaser.GameObjects.Image; x: number; y: number; vx: number; vy: number; z: number; t: number }[] = [];
   veil: Phaser.GameObjects.Rectangle; fore: Phaser.GameObjects.Image[] = []; rays: Phaser.GameObjects.Graphics; eclipse = 0; t = 0; sunX = 0.72; sunY = 0.27; big = 1; pin = false;
@@ -20,7 +23,7 @@ export class Backdrop {
     this.halo = s.add.image(0, 0, 'fx', 'glow').setDepth(-49).setBlendMode(Phaser.BlendModes.ADD).setTint(hex(w.sun)).setAlpha(0.5); this.sun = s.add.image(0, 0, add('sun', () => sunTex(w))).setDepth(-48);
     if (!s.textures.exists('moon')) { const cv = canvas(256, 256), c = cv.getContext('2d')!; c.fillStyle = '#0c0618'; c.beginPath(); c.arc(128, 128, 122, 0, TAU); c.fill(); c.save(); c.clip(); for (const [x, y, r] of [[90, 90, 20], [160, 120, 30], [110, 170, 24], [60, 140, 12], [170, 190, 14], [150, 56, 12]]) { c.fillStyle = 'rgba(70,50,110,.35)'; c.beginPath(); c.arc(x, y, r, 0, TAU); c.fill(); } c.restore(); s.textures.addCanvas('moon', cv); }
     this.moon = s.add.image(0, 0, 'moon').setDepth(-47); this.veil = s.add.rectangle(0, 0, 10, 10, 0x0a0418).setOrigin(0).setDepth(-19).setAlpha(0);
-    for (const d of [0, 1, 2] as const) { const key = add('l' + d, () => paintLayer(w, d)), row: Phaser.GameObjects.Image[] = []; for (let i = 0; i < 3; i++) row.push(s.add.image(0, 0, key).setOrigin(0).setDepth(-40 + d * 8)); this.layers.push(row); }
+    for (const d of [0, 1, 2] as const) { const key = add('l' + d, () => paintLayer(w, d)), row: Phaser.GameObjects.Image[] = []; for (let i = 0; i < 3; i++) { const im = s.add.image(0, 0, key).setOrigin(0).setDepth(-40 + d * 8), k = im.height / (d ? 640 : 512), y = Math.max(0, VOID[w.id][d] - 8) * k; row.push(im.setCrop(0, y, im.width, im.height - y)); } this.layers.push(row); }
     const fk = add('front', () => paintFront(w)); for (let i = 0; i < 3; i++) this.fore.push(s.add.image(0, 0, fk).setOrigin(0).setDepth(56)); this.rays = s.add.graphics().setDepth(-17).setBlendMode(Phaser.BlendModes.ADD);
     const n = Math.round((w.id === 8 ? 60 : 30) * quality); const tex = [['dot', w.accent], ['smoke', '#ffffff'], ['dot', '#ffb03a'], ['dot', '#ffd08a'], ['paper', '#fff7e6'], ['petal', '#ffd23f'], ['star', '#ffffff'], ['petal', '#ff8a6a'], ['dot', '#ffffff'], ['dot', '#ffe2a4'], ['star', '#e24bff'], ['petal', '#ffffff']][w.id];
     for (let i = 0; i < n; i++) this.motes.push({ im: s.add.image(0, 0, 'fx', tex[0]).setTint(hex(tex[1])).setDepth(i % 4 ? -18 : 58), x: Math.random(), y: Math.random(), vx: rand(-0.03, 0.01) - (w.id === 9 ? 0.09 : 0), vy: w.id === 8 || w.id === 7 || w.id === 4 || w.id === 5 ? rand(0.03, 0.08) : rand(-0.03, -0.005), z: rand(0.4, 1), t: rand(0, 9) });
@@ -31,7 +34,7 @@ export class Backdrop {
     this.halo.setPosition(sx, sy).setScale((lerp(11, 16, e) * this.big) + Math.sin(this.t * 1.3) * 0.4).setAlpha(lerp(0.42, 0.85, e)); const m = (1 - e) * 340 * this.big; this.moon.setPosition(sx + m, sy - m * 0.5).setScale(R * 0.735).setAlpha(Math.min(1, e * 4)); this.veil.setPosition(v.x - 9, v.y - 9).setSize(v.w + 18, v.h + 18).setAlpha(e * 0.5);
     this.layers.forEach((row, d) => { const par = [0.12, 0.3, 0.55][d], sc = 1.0, W = LAYER_W * sc, off = (v.x * par) % W, y = base - (LAYER_H - [60, 45, 25][d]) * sc + (v.y - 132) * -0.12 * (d + 1) * 0.5; row.forEach((im, i) => { im.setPosition(v.x - off + (i - 0) * W - (off < 0 ? W : 0), y).setDisplaySize(W + 1, LAYER_H * sc); im.setVisible(im.x < v.x + v.w && im.x + W > v.x); }); });
     { const W = LAYER_W, off = (((v.x * 1.35) % W) + W) % W; this.fore.forEach((im, i) => im.setPosition(v.x - off + i * W, Math.max(base, 624) - FRONT_H + 6).setVisible(!this.pin && im.x < v.x + v.w)); }
-    this.rays.clear(); if (!this.pin) { const c = hex(this.w.sun), dx = v.x + v.w / 2 - sx; for (let i = 0; i < 5; i++) { const a = 0.035 * (1 - e * 0.7) * (0.6 + 0.4 * Math.sin(this.t * 0.5 + i * 1.9)), x = sx + (i - 2) * 120 + dx * 1.2 + Math.sin(this.t * 0.13 + i) * 40; this.rays.fillStyle(c, a).fillTriangle(sx, sy, x - 50 - i * 9, base, x + 60 + i * 9, base); } }
+    this.rays.clear(); this.halo.setVisible(!lean() || e > 0.3); if (!this.pin && !lean()) { const c = hex(this.w.sun), dx = v.x + v.w / 2 - sx; for (let i = 0; i < 5; i++) { const a = 0.035 * (1 - e * 0.7) * (0.6 + 0.4 * Math.sin(this.t * 0.5 + i * 1.9)), x = sx + (i - 2) * 120 + dx * 1.2 + Math.sin(this.t * 0.13 + i) * 40; this.rays.fillStyle(c, a).fillTriangle(sx, sy, x - 50 - i * 9, base, x + 60 + i * 9, base); } }
     for (const q of this.motes) { q.t += dt; q.x += (q.vx + Math.sin(q.t) * 0.012) * dt * 3 * q.z; q.y += q.vy * dt * 3 * q.z; const px = ((((q.x - (v.x * q.z) / 1300) % 1) + 1) % 1), py = ((q.y % 1) + 1) % 1; q.im.setPosition(v.x + px * v.w, v.y + py * v.h).setScale((this.w.id === 1 ? 2.2 : 0.13 + q.z * 0.16) * q.z).setAlpha((this.w.id === 1 ? 0.07 : 0.65) * (0.6 + 0.4 * Math.sin(q.t * 2))).setRotation(q.t * 0.7); }
   }
   /** Nel titolo l'eclissi sta davanti alla città, dietro al re. */

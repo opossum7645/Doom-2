@@ -3,7 +3,7 @@ import { Rig } from '../art/rig';
 import { approach, clamp, damp, lerp, pick, rand, sign, smooth } from '../core/math';
 import { setHeat, sfx, vibrate } from '../core/audio';
 import { bus } from '../core/bus';
-import { save } from '../core/save';
+import { lvl, save } from '../core/save';
 import { trib } from '../core/realm';
 import { makeBody, TILE } from '../sim/physics';
 import { bossPose, type Pose } from './anim';
@@ -13,15 +13,17 @@ import type { GameScene } from './scene';
 type Gen = Generator<number | (() => boolean), void, void>;
 interface Spec { hp: number; w: number; h: number; dmg: number; flies?: boolean; robe?: boolean; scale?: number }
 const SPEC: Spec[] = [
-  { hp: 1400, w: 62, h: 128, dmg: 12 }, { hp: 1700, w: 48, h: 130, dmg: 12 }, { hp: 2250, w: 130, h: 178, dmg: 17 }, { hp: 2300, w: 88, h: 130, dmg: 14, flies: true }, { hp: 2550, w: 56, h: 132, dmg: 14, robe: true }, { hp: 2700, w: 40, h: 104, dmg: 14 },
-  { hp: 2950, w: 46, h: 108, dmg: 15, flies: true }, { hp: 3500, w: 44, h: 108, dmg: 15 }, { hp: 3900, w: 78, h: 130, dmg: 17 }, { hp: 3600, w: 56, h: 146, dmg: 16, robe: true }, { hp: 4500, w: 180, h: 190, dmg: 18, flies: true }, { hp: 5400, w: 58, h: 146, dmg: 17, robe: true, flies: true },
+  { hp: 1700, w: 62, h: 128, dmg: 19 }, { hp: 2750, w: 48, h: 130, dmg: 29 }, { hp: 3400, w: 130, h: 178, dmg: 33 }, { hp: 4200, w: 88, h: 130, dmg: 36, flies: true }, { hp: 4900, w: 56, h: 132, dmg: 28, robe: true }, { hp: 5400, w: 40, h: 104, dmg: 25 },
+  { hp: 6000, w: 46, h: 108, dmg: 39, flies: true }, { hp: 6600, w: 44, h: 108, dmg: 27 }, { hp: 11000, w: 78, h: 130, dmg: 58 }, { hp: 10200, w: 56, h: 146, dmg: 48, robe: true }, { hp: 13800, w: 180, h: 190, dmg: 57, flies: true }, { hp: 15000, w: 58, h: 146, dmg: 48, robe: true, flies: true },
 ];
 export const ULTIMA = ['Si chiudono le porte', 'Gran finale', 'Valanga', 'Sovraccarico', 'Il libro si chiude', 'Gran volteggio', 'Notte di San Lorenzo', 'Mille tagli gentili', 'Il mare presenta il conto', 'Mezzanotte in punto', 'Il digiuno è finito', 'Mezzogiorno eterno'];
+/** Un re più forte del previsto trova custodi più temprati: i miglioramenti contano ancora, ma solo per metà. Chi è più debole non viene punito. */
+function tempra(w: number) { const lv = Math.min(4, Math.round(w * 0.34)), p = (1 + lvl('forza') * 0.12) / (1 + lv * 0.12), v = (100 + lvl('vita') * 20) / (100 + lv * 20); return { hp: 1 + Math.max(0, p - 1) * 0.5, dmg: 1 + Math.max(0, v - 1) * 0.5 }; }
 /** Base comune: vita, fasi, posa e un copione a generatore che racconta l'attacco come una sequenza. */
 export class Boss implements Target {
   isBoss = true; b; hp: number; maxHp: number; dead = false; rig: Rig; f = -1; pose: Pose = 'idle'; t = 0; ph = 0; phase = 1; brain: Gen | null = null; wait: number | (() => boolean) = 0; vuln = false; guard = false; contact = true; ghost = false; alpha = 1; air = false; flies: boolean; spec: Spec; ang = 0; hurtN = 0; clones: Rig[] = []; cloneX: number[] = []; lastA = -1; col: string; defeated = false; trailT = 0; slowed = 0; extra = 0; crack = 0; crackMax = 100; crackT = 0; broken = false; breaks = 0; didUlt = false; floorY: number; tempo = 1; dmg: number; hitT = 0; rage = 1; twist = 0; sign: { gold: boolean; t: number; T: number } | null = null; firm = 3;
   constructor(public s: GameScene, public id: number, x: number, y: number) {
-    this.spec = SPEC[id]; const d = [0.8, 1, 1.18][save.settings.diff]; this.hp = this.maxHp = Math.round(this.spec.hp * d); this.dmg = this.spec.dmg; this.flies = !!this.spec.flies; this.b = makeBody(x, y, this.spec.w, this.spec.h); this.floorY = y; this.rig = new Rig(s, bossDef(id)); this.rig.root.setDepth(33); this.col = s.wd.accent; this.rig.scale = this.spec.scale ?? 1; if (this.flies) this.b.y = y - (id === 10 ? 30 : 60);
+    this.spec = SPEC[id]; const d = [0.8, 1, 1.18][save.settings.diff]; this.hp = this.maxHp = Math.round(this.spec.hp * d); this.tempo = this.rage = 1 - id * 0.014 - ([1, 6, 10].includes(id) ? 0.08 : 0); const g = s.mode === '' ? tempra(id) : { hp: 1, dmg: 1 }; this.hp = this.maxHp = Math.round(this.maxHp * g.hp); this.dmg = Math.round(this.spec.dmg * g.dmg); this.flies = !!this.spec.flies; this.b = makeBody(x, y, this.spec.w, this.spec.h); this.floorY = y; this.rig = new Rig(s, bossDef(id)); this.rig.root.setDepth(33); this.col = s.wd.accent; this.rig.scale = this.spec.scale ?? 1; if (this.flies) this.b.y = y - (id === 10 ? 30 : 60);
   }
   /** Rivincita e Arena: stessa mente, altra tempra. */
   temper(hp: number, dmg: number, tempo: number) { this.hp = this.maxHp = Math.round(this.maxHp * hp); this.dmg = Math.round(this.dmg * dmg); this.tempo = this.rage = tempo; return this; }
@@ -33,7 +35,7 @@ export class Boss implements Target {
   hurt(d: number, o: HitOpt): number {
     if (this.dead || this.ghost || this.s.state !== 'play') return 0; if (this.sign?.gold && (o.big || o.src === 'dardo') && o.src !== 'sentenza') this.interrupt(); const front = o.dir ? sign(o.dir) === -this.f : false;
     if (this.guard && front && !o.pierce) { sfx('clang'); this.s.fx.burst(this.x + this.f * 50, this.y - 60, { n: 10, tex: 'streak', col: ['#fff', this.col], sp: [160, 460], s0: 0.55, stretch: true, life: [0.1, 0.28] }); this.hurtN++; if (o.src === 'mischia') this.s.fx.text(this.x, this.y - this.h - 20, 'parato', '#ffffff', 0.8); return 0; }
-    if (o.src !== 'sentenza') this.crackAdd(o.src === 'mischia' ? (o.big ? 8 : 3.2) : o.src === 'dardo' ? 5 : Math.min(9, d * 0.12)); d *= this.vuln && o.src !== 'sentenza' ? 1.5 : 1; this.hp -= d; this.hurtN++; this.hitT = 0.12; this.rig.flash = 0.05; if (o.src === 'potere' && d < 40) this.s.fx.tally(this, d, '#ffe9b0'); else this.s.fx.text(this.x + rand(-20, 20), this.y - this.h * 0.8, String(Math.round(d)), this.vuln ? '#ffe04a' : '#fff', this.vuln ? 1.35 : 1); this.s.hero.dealt(d);
+    if (o.src !== 'sentenza') this.crackAdd(o.src === 'mischia' ? (o.big ? 8 : 3.2) : o.src === 'dardo' ? 5 : Math.min(9, d * 0.12)); d *= this.vuln && o.src !== 'sentenza' ? 1.5 : 1; this.hp -= d; this.hurtN++; if (o.src === 'mischia' && !this.vuln) this.press++; this.hitT = 0.12; this.rig.flash = 0.05; if (o.src === 'potere' && d < 40) this.s.fx.tally(this, d, '#ffe9b0'); else this.s.fx.text(this.x + rand(-20, 20), this.y - this.h * 0.8, String(Math.round(d)), this.vuln ? '#ffe04a' : '#fff', this.vuln ? 1.35 : 1); this.s.hero.dealt(d);
     const p = this.hp / this.maxHp, np = p < 0.3 ? 3 : p < 0.65 ? 2 : 1; if (this.hp <= 0) { this.hp = 0; this.fall(); return d; } if (np > this.phase) { this.phase = np; this.shift(); } return d;
   }
   pull() {}
@@ -88,7 +90,7 @@ export class Boss implements Target {
   *dash(tx: number, t: number, hit = 1.2): Gen { tx = clamp(tx, this.L() - 24, this.R() + 24); const x0 = this.x; this.f = sign(tx - x0); this.pose = 'dash'; sfx('dodge'); let k = 0; const hits = new Set(); while (k < 1) { k = Math.min(1, k + 0.016 / t); this.b.x = lerp(x0, tx, k); this.after(); if (!hits.size && this.s.hero.touch(this.x - this.w * 0.6, this.y - this.h * 0.9, this.w * 1.2, this.h)) if (this.s.hero.hurt(Math.round(this.dmg * hit), this.f)) hits.add(1); yield 0.016; } }
   *leap(tx: number, H: number, t: number, p: Pose = 'jump'): Gen { tx = clamp(tx, this.L(), this.R()); const x0 = this.x, y0 = this.b.y; this.f = sign(tx - x0) || this.f; this.air = true; this.pose = p; sfx('jump'); this.s.fx.dust(x0, this.floorY, 8); let k = 0; while (k < 1) { k = Math.min(1, k + 0.016 / t); this.b.x = lerp(x0, tx, k); this.b.y = lerp(y0, this.floorY, k) - Math.sin(k * Math.PI) * H; yield 0.016; } this.b.y = this.floorY; this.air = false; this.b.vy = 0; }
   *glide(tx: number, ty: number, t: number, p: Pose = 'fly'): Gen { const x0 = this.x, y0 = this.y; tx = clamp(tx, this.L(), this.R()); this.pose = p; this.air = true; let k = 0; while (k < 1) { k = Math.min(1, k + 0.016 / t); const e = smooth(k); this.b.x = lerp(x0, tx, e); this.b.y = lerp(y0, ty, e); this.face(); yield 0.016; } }
-  *tired(t: number): Gen { this.vuln = true; this.pose = 'tired'; this.guard = false; bus.emit('vuln'); this.s.fx.text(this.x, this.y - this.h - 26, 'scoperto', '#ffe04a', 1); yield t; this.vuln = false; this.pose = 'idle'; }
+  *tired(t: number): Gen { this.vuln = true; this.pose = 'tired'; this.guard = false; bus.emit('vuln'); this.s.fx.text(this.x, this.y - this.h - 26, 'scoperto', '#ffe04a', 1); yield t * (1 - this.id * 0.02); this.vuln = false; this.pose = 'idle'; this.press = 0; }
   after() { if ((this.trailT += 1) % 2 === 0) this.s.fx.burst(this.x, this.y - this.h * 0.45, { n: 2, tex: 'glow', col: [this.col, '#fff'], sp: [0, 40], r: this.h * 0.32, s0: 1.2, s1: 0.1, life: [0.14, 0.3], a: 0.5 }); }
   shoot(x: number, y: number, a: number, sp: number, o: ShotOpt = {}) { this.s.addShot(new Shot(this.s, x, y, Math.cos(a) * sp, Math.sin(a) * sp, { col: this.col, dmg: this.dmg, ...o })); sfx('shoot'); }
   fan(n: number, spread: number, sp: number, o: ShotOpt = {}, x = this.x + this.f * 40, y = this.y - this.h * 0.55) { const a = Math.atan2(this.hy - y, this.hx - x); for (let i = 0; i < n; i++) this.shoot(x, y, a + (n > 1 ? (i / (n - 1) - 0.5) * spread : 0), sp, o); }
@@ -102,7 +104,12 @@ export class Boss implements Target {
   poof(x: number, y: number) { this.s.fx.explode(x, y, 60, this.col); }
 
   /* ── copioni ── */
-  *loop(): Gen { this.clear(); yield* this.hold('idle', 0.5); while (true) { this.face(); yield* [this.b0, this.b1, this.b2, this.b3, this.b4, this.b5, this.b6, this.b7, this.b8, this.b9, this.b10, this.b11][this.id].call(this); yield* this.hold(this.flies ? 'fly' : 'idle', 0.45); } }
+  /** Chi martella un custode che non è scoperto viene respinto: colpire e allontanarsi rende più che insistere. */
+  press = 0;
+  private *rebuff(): Gen {
+    this.press = 0; bus.emit('respinta'); this.face(); yield* this.tele('windup', 0.55); this.pose = 'roar'; const r = 150 + Math.min(50, this.h * 0.25), y = this.y - Math.min(70, this.h * 0.4); this.zone(this.x, y, { style: 'scoppio', r, life: 0.12, quiet: true }); this.s.fx.ring(this.x, y, r, this.col, 0.34, 18); this.s.fx.shake(9); sfx('slam'); yield* this.hold('roar', 0.3);
+  }
+  *loop(): Gen { this.clear(); yield* this.hold('idle', 0.5); while (true) { this.face(); yield* [this.b0, this.b1, this.b2, this.b3, this.b4, this.b5, this.b6, this.b7, this.b8, this.b9, this.b10, this.b11][this.id].call(this); if (this.press >= ([1, 6, 10].includes(this.id) ? 3 : 7 - (this.id >> 2))) yield* this.rebuff(); yield* this.hold(this.flies ? 'fly' : 'idle', 0.45); } }
   *b0(): Gen { // Bastiana: lancia la porta, carica, alza muri, contrattacca
     const a = this.choose(this.phase > 1 ? 5 : 4);
     if (a === 0) { yield* this.tele('windup', 0.6); this.pose = 'throw'; const n = this.phase > 2 ? 2 : 1; for (let i = 0; i < n; i++) { const y = this.y - 62 - i * 50; this.shoot(this.x + this.f * 50, y, this.f > 0 ? 0 : Math.PI, 640, { kind: 'b0:shield', r: 34, scale: 0.72, spin: 13, ret: 1.7, life: 3.6, hard: true, big: true, wall: false, trail: true }); } this.rig.alpha('weapon', 0); sfx('swing3'); this.vuln = true; yield* this.hold('tired', 1.7 / this.rage); this.vuln = false; this.rig.alpha('weapon', 1); sfx('clang'); }

@@ -1,18 +1,18 @@
 import { bus } from './bus';
 import type { Stats } from '../data/realm';
-export interface Settings { music: number; sfx: number; shake: boolean; vibra: boolean; quality: 'alta' | 'media' | 'bassa'; size: number; opacity: number; mirror: boolean; diff: 0 | 1 | 2; hints: boolean; auto: boolean }
+export interface Settings { music: number; sfx: number; shake: boolean; vibra: boolean; quality: 'auto' | 'alta' | 'media' | 'bassa'; size: number; opacity: number; mirror: boolean; diff: 0 | 1 | 2; hints: boolean; auto: boolean }
 export interface StageRec { time: number; frags: boolean[]; rank: number }
 export interface Save {
   v: 1; unlocked: number; stages: Record<number, StageRec>; powers: string[]; loadout: (string | null)[]; ups: Record<string, number>;
   sparks: number; skin: string; skins: string[]; settings: Settings; current: { stage: number; check: number; frags: boolean[]; time: number; st?: Partial<Stats> } | null; seenIntro: boolean; cine: number[]; tips: string[]; combos: string[];
-  grade0: number; trial: string; tribs: (number | null)[]; talks: number[]; rematch: boolean[]; edicts: Record<number, boolean[]>; feats: string[]; news: string[]; arena: { best: number; score: number; day: string; dayBest: number; runs: number };
+  fails: number[]; rev: number; grade0: number; trial: string; tribs: (number | null)[]; talks: number[]; rematch: boolean[]; edicts: Record<number, boolean[]>; feats: string[]; news: string[]; arena: { best: number; score: number; day: string; dayBest: number; runs: number };
   tot: { kills: number; deaths: number; time: number; serie: number; perf: number; judg: number }; stamp: number;
 }
 export const fresh = (): Save => ({
   v: 1, unlocked: 0, stages: {}, powers: [], loadout: [null, null, null, null], ups: {}, sparks: 0, skin: 'eclisse', skins: ['eclisse'],
-  settings: { music: 0.6, sfx: 0.8, shake: true, vibra: true, quality: 'alta', size: 1, opacity: 0.85, mirror: false, diff: 1, hints: true, auto: false },
+  settings: { music: 0.6, sfx: 0.8, shake: true, vibra: true, quality: 'auto', size: 1, opacity: 0.85, mirror: false, diff: 1, hints: true, auto: false },
   current: null, seenIntro: false, cine: [], tips: [], combos: [],
-  grade0: 0, trial: '', tribs: [null, null, null], talks: Array(12).fill(0), rematch: Array(12).fill(false), edicts: {}, feats: [], news: [], arena: { best: 0, score: 0, day: '', dayBest: 0, runs: 0 },
+  fails: [], rev: 5, grade0: 0, trial: '', tribs: [null, null, null], talks: Array(12).fill(0), rematch: Array(12).fill(false), edicts: {}, feats: [], news: [], arena: { best: 0, score: 0, day: '', dayBest: 0, runs: 0 },
   tot: { kills: 0, deaths: 0, time: 0, serie: 0, perf: 0, judg: 0 }, stamp: 0,
 });
 export let save: Save = fresh();
@@ -23,13 +23,15 @@ const open = () => new Promise<IDBDatabase>((ok, no) => {
   const r = indexedDB.open(DB, 1); r.onupgradeneeded = () => r.result.createObjectStore(ST); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); r.onblocked = () => no(new Error('bloccato'));
   setTimeout(() => no(new Error('attesa')), 2500);
 });
+/** Porta un salvataggio di qualunque versione a quella di oggi. */
+function adopt(d: any) { const f = fresh(); save = { ...f, ...d, settings: { ...f.settings, ...d.settings }, tot: { ...f.tot, ...d.tot }, arena: { ...f.arena, ...d.arena } }; if (d.grade0 === undefined) legacy(d); if ((d.rev ?? 0) < 5) { save.rev = 5; if (save.settings.quality === 'alta') save.settings.quality = 'auto'; } if (d.seenIntro && !d.cine) save.cine = [0]; }
 export async function loadSave() {
   let d: any = null;
   try { db = await open(); d = await new Promise((ok, no) => { const q = db!.transaction(ST).objectStore(ST).get(KEY); q.onsuccess = () => ok(q.result); q.onerror = () => no(q.error); setTimeout(() => no(new Error('attesa')), 2500); }); storage = 'IndexedDB'; } catch { db = null; }
   let l: any = null; try { l = JSON.parse(localStorage.getItem(DB) || 'null'); if (!db) storage = 'localStorage'; } catch { /* spazio non disponibile */ }
   // la copia più recente vince: localStorage è sincrono e sopravvive alla chiusura improvvisa
   if (l && (!d || (l.stamp ?? 0) > (d.stamp ?? 0))) d = l;
-  if (d && d.v === 1) { const f = fresh(); save = { ...f, ...d, settings: { ...f.settings, ...d.settings }, tot: { ...f.tot, ...d.tot }, arena: { ...f.arena, ...d.arena } }; if (d.grade0 === undefined) legacy(d); if (d.seenIntro && !d.cine) save.cine = [0]; }
+  if (d && d.v === 1) adopt(d);
   ready = true;
 }
 /** Le versioni precedenti misuravano il grado in esperienza: chi lo aveva conserva le mosse già imparate. */
@@ -48,3 +50,11 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) write
 export const rules = { fair: false };
 export const lvl = (id: string) => (rules.fair ? (id.startsWith('p-') ? 1 : 2) : save.ups[id] ?? 0);
 export const totalFrags = () => Object.values(save.stages).reduce((s, r) => s + r.frags.filter(Boolean).length, 0);
+/** Codice da copiare su un altro dispositivo, o dal browser all'app installata: su iPhone i due hanno archivi separati. */
+export const exportCode = () => 'SOLI5.' + btoa(unescape(encodeURIComponent(JSON.stringify(save)))).replace(/=+$/, '');
+export function importCode(t: string) {
+  try {
+    const m = /SOLI5\.([A-Za-z0-9+/]+)/.exec(t.replace(/\s+/g, '')); if (!m) return false; const d = JSON.parse(decodeURIComponent(escape(atob(m[1])))), n = (v: unknown, a: number, b: number) => typeof v === 'number' && Number.isFinite(v) && v >= a && v <= b;
+    if (d?.v !== 1 || !n(d.unlocked, 0, 40) || !n(d.sparks, 0, 1e7) || !Array.isArray(d.powers) || !Array.isArray(d.loadout) || typeof d.stages !== 'object') return false; const s = save.settings; adopt(d); save.settings = s; persist(true); return true;
+  } catch { return false; }
+}

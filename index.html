@@ -1,38 +1,10 @@
 <!doctype html>
-<html lang="it">
-<head>
-<meta charset="utf-8">
-<title>Dodici Soli</title>
-<meta name="claude:search" content="Dodici Soli è un arcade platform 2D originale in italiano, giocabile da telefono e computer. Si guida Orvane, il Re Eclisse, attraverso dodici mondi: due livelli e un custode ciascuno, dodici poteri da rubare, equipaggiare e combinare. Grafica cartoon vettoriale, fondali in parallasse, eclissi animate, comandi touch e da tastiera.">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<meta name="theme-color" content="#160d22">
-<meta name="description" content="Dodici mondi, dodici soli, dodici poteri da rubare.">
-<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Dodici Soli">
-<link rel="manifest" href="./manifest.webmanifest"><link rel="icon" href="./icons/icon-192.png"><link rel="apple-touch-icon" href="./icons/icon-180.png">
-<style>html,body{color:#f3ead8;background:#160d22;height:100%;margin:0;overflow:hidden}#boot{z-index:99;background:#160d22;place-items:center;font:600 18px/1.4 system-ui,-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,Noto Sans,Ubuntu,Cantarell,Helvetica Neue,sans-serif;transition:opacity .5s;display:grid;position:fixed;top:0;bottom:0;left:0;right:0}#boot i{background:#160d22;border-radius:50%;width:74px;height:74px;margin:0 auto 18px;animation:1.6s ease-in-out infinite alternate b;display:block;box-shadow:0 0 0 3px #ffc25c,0 0 34px 8px #ff7b3a}@keyframes b{to{box-shadow:0 0 0 5px #fff0c8,0 0 60px 18px #ff7b3a}}</style>
-  <script type="module" crossorigin src="./assets/index-kb7mYRS4.js"></script>
-  <link rel="stylesheet" crossorigin href="./assets/index-D9AKUi29.css">
-</head>
-<body>
-<div id="game"></div>
-<div id="ui"></div>
-<div id="boot"><div><i></i><span>Accendo i soli…</span></div></div>
+<html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Dodici Soli</title><link rel="canonical" href="https://opossum7645.github.io/Dodici-soli/">
+<style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#160d22;color:#f3ead8;font:600 18px/1.5 system-ui,sans-serif;text-align:center}a{color:#ffc25c}</style></head>
+<body><p>Il gioco ha un nuovo indirizzo.<br><a href="https://opossum7645.github.io/Dodici-soli/">Vai a Dodici Soli</a></p>
 <script>
-// Se l'avvio fallisce si riprova una volta saltando la cache, poi lo si dice chiaramente: mai un'attesa infinita.
-(function () {
-  var done = false, timer = setTimeout(function () { fail('tempo scaduto'); }, 25000);
-  function fail(why) {
-    if (done) return; done = true; clearTimeout(timer);
-    var q = location.search.indexOf('riprova=') >= 0;
-    if (!q && /^http/.test(location.protocol) && window.top === window && navigator.onLine !== false) { location.replace(location.pathname + '?riprova=' + Date.now() + location.hash); return; }
-    var b = document.getElementById('boot'); if (!b) return;
-    b.innerHTML = '<div style="text-align:center;padding:24px;max-width:340px"><p>Il gioco non si è avviato.</p><p style="font-weight:400;opacity:.8">Controlla la connessione e aggiorna il browser, poi riprova.</p><button style="font:inherit;padding:12px 26px;border:0;border-radius:99px;background:#ffc25c;color:#160d22">Riprova</button><p style="font-weight:400;font-size:12px;opacity:.55"></p></div>';
-    b.querySelector('button').onclick = function () { location.reload(); }; b.querySelector('p:last-child').textContent = String(why).slice(0, 160);
-  }
-  window.__avvio = { ok: function () { done = true; clearTimeout(timer); if (/riprova=/.test(location.search)) try { history.replaceState(null, '', location.pathname + location.hash); } catch (e) {} }, fail: fail };
-  addEventListener('error', function (e) { var t = e.target; if (t && t.tagName === 'SCRIPT') fail('file mancante: ' + t.src.split('/').pop()); else if (e.message) fail(e.message); }, true);
-  addEventListener('unhandledrejection', function (e) { fail((e.reason && e.reason.message) || e.reason); });
+(async function () {
+  try { for (const r of await navigator.serviceWorker.getRegistrations()) if (r.scope.indexOf('/Doom-2/') > 0) await r.unregister(); } catch (e) {}
+  location.replace('https://opossum7645.github.io/Dodici-soli/');
 })();
-</script>
-</body>
-</html>
+</script></body></html>

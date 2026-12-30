@@ -11,14 +11,14 @@ import type { Hero } from './hero';
  */
 export interface Move { dur: number; a0: number; a1: number; next: number; dmg: number; w: number; h: number; ox: number; oy: number; kb: number; up: number; stop: number; lunge: number; big?: boolean }
 export const MOVES: Record<string, Move> = {
-  uno: { dur: 0.25, a0: 0.035, a1: 0.13, next: 0.15, dmg: 11, w: 112, h: 92, ox: 44, oy: -44, kb: 130, up: 0, stop: 0.045, lunge: 190 },
-  due: { dur: 0.25, a0: 0.035, a1: 0.13, next: 0.15, dmg: 11, w: 116, h: 112, ox: 46, oy: -54, kb: 130, up: -90, stop: 0.045, lunge: 200 },
-  tre: { dur: 0.3, a0: 0.05, a1: 0.17, next: 0.19, dmg: 14, w: 160, h: 74, ox: 72, oy: -40, kb: 210, up: 0, stop: 0.055, lunge: 240 },
-  sole: { dur: 0.48, a0: 0.19, a1: 0.3, next: 0.36, dmg: 27, w: 176, h: 150, ox: 74, oy: -62, kb: 430, up: -300, stop: 0.1, lunge: 150, big: true },
-  aria: { dur: 0.27, a0: 0.03, a1: 0.18, next: 0.17, dmg: 11, w: 158, h: 128, ox: 6, oy: -44, kb: 110, up: -170, stop: 0.04, lunge: 0 },
-  picchiata: { dur: 0.36, a0: 0.07, a1: 0.2, next: 0.28, dmg: 20, w: 142, h: 150, ox: 36, oy: -34, kb: 260, up: 420, stop: 0.08, lunge: 0, big: true },
-  alba: { dur: 0.3, a0: 0.02, a1: 0.2, next: 0.22, dmg: 14, w: 122, h: 168, ox: 34, oy: -78, kb: 40, up: -640, stop: 0.06, lunge: 0 },
-  reciso: { dur: 0.26, a0: 0, a1: 0.24, next: 0.16, dmg: 18, w: 132, h: 92, ox: 10, oy: -44, kb: 90, up: -130, stop: 0.05, lunge: 0 },
+  uno: { dur: 0.25, a0: 0.035, a1: 0.13, next: 0.15, dmg: 7, w: 112, h: 92, ox: 44, oy: -44, kb: 130, up: 0, stop: 0.045, lunge: 190 },
+  due: { dur: 0.25, a0: 0.035, a1: 0.13, next: 0.15, dmg: 7, w: 116, h: 112, ox: 46, oy: -54, kb: 130, up: -90, stop: 0.045, lunge: 200 },
+  tre: { dur: 0.3, a0: 0.05, a1: 0.17, next: 0.19, dmg: 9, w: 160, h: 74, ox: 72, oy: -40, kb: 210, up: 0, stop: 0.055, lunge: 240 },
+  sole: { dur: 0.48, a0: 0.19, a1: 0.3, next: 0.36, dmg: 18, w: 176, h: 150, ox: 74, oy: -62, kb: 430, up: -300, stop: 0.1, lunge: 150, big: true },
+  aria: { dur: 0.27, a0: 0.03, a1: 0.18, next: 0.17, dmg: 7, w: 158, h: 128, ox: 6, oy: -44, kb: 110, up: -170, stop: 0.04, lunge: 0 },
+  picchiata: { dur: 0.36, a0: 0.07, a1: 0.2, next: 0.28, dmg: 14, w: 142, h: 150, ox: 36, oy: -34, kb: 260, up: 420, stop: 0.08, lunge: 0, big: true },
+  alba: { dur: 0.3, a0: 0.02, a1: 0.2, next: 0.22, dmg: 9, w: 122, h: 168, ox: 34, oy: -78, kb: 40, up: -640, stop: 0.06, lunge: 0 },
+  reciso: { dur: 0.26, a0: 0, a1: 0.24, next: 0.16, dmg: 12, w: 132, h: 92, ox: 10, oy: -44, kb: 90, up: -130, stop: 0.05, lunge: 0 },
 };
 interface Flight { x: number; y: number; vx: number; t: number; back: boolean; hit: Set<Target>; dy: number; r: number }
 export class Disc {
