@@ -8,8 +8,8 @@ import { glow } from '../art/paint';
 import { poor } from '../core/quality';
 import { input, pollPad } from '../core/input';
 import { grade, has, trib } from '../core/realm';
-import { edicts, GRADES, SOUL_REPLY, VOICES, type Edict, type Stats } from '../data/realm';
-import { ArenaRun } from './arena';
+import { GRADES, SOUL_REPLY, VOICES, type Stats } from '../data/realm';
+import { PUZZLES } from '../data/chunks';
 import { duck, kingTheme, playMusic, setHeat, sfx, vibrate, voice } from '../core/audio';
 import { persist, save } from '../core/save';
 import { paintDecor, paintTiles, TI } from '../art/scenery';
@@ -24,13 +24,13 @@ import { Fx } from './fx';
 import { Hero } from './hero';
 import { Foe, FOE_OF, type Elite } from './foes';
 import { Boss } from './boss';
+import { Puzzle } from './quests';
 import { Pickup, Shot, Zone, type HitOpt, type Target } from './entities';
 
 export const VIEW_H = 540;
 let alo: HTMLCanvasElement | null = null; const halo = () => { if (!alo) { alo = document.createElement('canvas'); alo.width = alo.height = 64; glow(alo.getContext('2d')!, 32, 32, 31, '#ffffff', 1); } return alo; };
 interface Prop { t: string; x: number; y: number; im?: Phaser.GameObjects.Image; k: number; on: boolean; a: number; tx: number; ty: number; mate?: Prop }
-export interface Result { stage: number; time: number; hits: number; kills: number; sparks: number; frags: boolean[]; rank: number; power?: string; first: boolean; bonus: number; edicts?: { text: string; now: string; ok: boolean; fresh: boolean; had: boolean }[]; re?: boolean; mode?: string }
-export type Mode = '' | 'rivincita' | 'arena';
+export interface Result { stage: number; time: number; hits: number; kills: number; sparks: number; frags: boolean[]; rank: number; power?: string; first: boolean; bonus: number; re: boolean }
 type State = 'intro' | 'play' | 'cut' | 'dead' | 'done';
 
 export class GameScene extends Phaser.Scene {
@@ -40,18 +40,19 @@ export class GameScene extends Phaser.Scene {
   ambush: { l: number; r: number; wave: number; n: number; bars: Phaser.GameObjects.Image[]; k: number } | null = null; tileHp = new Map<string, number>(); tips: { x: number; id: string }[] = []; ready = false; paused = false; slowmo = 1; demo = false; landQ: (() => void) | null = null; ally: Ally | null = null; allies: number[] = []; penT = 0; preludeX = 0; shade: { b: Boss; t: number; hold: boolean; x: number; f: number; c: number } | null = null; shadeIds = new Set<number>();
   constructor() { super('game'); }
 
-  create(d: { stage: number; check?: number; frags?: boolean[]; time?: number; demo?: boolean; st?: Partial<Stats>; mode?: Mode; seed?: string; train?: boolean }) {
-    this.stage = d.stage; this.world = Math.floor(d.stage / 3); this.kind = d.stage % 3; this.wd = WORLDS[this.world]; this.demo = !!d.demo; this.mode = d.mode ?? ''; this.run = null; this.edicts = this.demo || this.mode === 'arena' ? [] : edicts(d.stage);
+  create(d: { stage: number; check?: number; frags?: boolean[]; time?: number; demo?: boolean; st?: Partial<Stats> }) {
+    this.stage = d.stage; this.world = Math.floor(d.stage / 3); this.kind = d.stage % 3; this.wd = WORLDS[this.world]; this.demo = !!d.demo; this.puzzles = [];
     Object.assign(this, { foes: [], boss: null, shots: [], zones: [], picks: [], hooks: [], props: [], timers: [], platIm: [], lamps: [], tips: [], cut: null, cutW: 0, ambush: null, hitstop: 0, slowT: 0, heroSlow: 0, eclipsePulse: 0, zoomK: 1, focus: null, look: 0, time0: d.time ?? 0, kills: 0, sparksGot: 0, frags: d.frags ? [...d.frags] : [false, false, false], check: d.check ?? -1, dark: null, ready: false, paused: false, slowmo: 1, landQ: null, ally: null, allies: [], shade: null, shadeIds: new Set(), penT: 0, preludeX: 0, skip: false, fast: false }); this.tileHp.clear(); input.flush();
     const bossStage = this.kind === 2; this.lv = bossStage || this.demo ? arenaLevel(this.world) : buildLevel(levelFor(this.world, this.kind), this.wd); this.phys = this.lv.world; if (this.demo) for (let y = 0; y < ROWS; y++) for (let x = 0; x < this.phys.cols; x++) if (this.phys.at(x, y) === T.OneWay) this.phys.set(x, y, T.Empty); if (bossStage) { this.phys.gravity = this.wd.gravity ? 0.72 : 1; this.phys.ice = !!this.wd.ice; }
     this.bounds = { l: bossStage ? TILE : 0, r: bossStage ? this.lv.width - TILE : this.lv.width }; this.fx = new Fx(this); this.bg = new Backdrop(this, this.wd, this.fx.q); ensureShots(this); paintProps(this, this.wd); this.buildTiles(); if (!this.demo) this.dressing(bossStage); if (bossStage) for (const x of [-900, this.lv.width]) this.add.rectangle(x, -400, 900, 1800, 0x120a1e).setOrigin(0).setDepth(20);
     let sx = bossStage ? 5 * TILE : 3 * TILE, sy = GROUND * TILE; this.spawnAll(); if (this.check >= 0) { const c = this.props.filter((p) => p.t === 'K')[this.check]; if (c) { sx = c.x; sy = c.y; this.props.filter((p) => p.t === 'K').forEach((p, i) => { if (i <= this.check) p.on = true; }); } }
+    for (const q of this.puzzles) if (q.gx < sx) q.skip(); this.limit();
     this.hero = new Hero(this, sx, sy); this.hero.b.grounded = true; Object.assign(this.hero.stats, d.st ?? {}); this.hero.hits = this.hero.stats.hits; this.hero.serieMax = this.hero.stats.serie; this.tutorial = d.stage === 0; if (this.wd.dark && !this.demo) { this.ink = this.textures.exists('buio') ? (this.textures.get('buio') as Phaser.Textures.CanvasTexture) : this.textures.createCanvas('buio', 192, 108)!; this.dark = this.add.image(0, 0, 'buio').setOrigin(0).setDepth(52); } else this.dark = null;
     this.snapView(); this.events.once('shutdown', () => this.cleanup()); this.ready = true;
     if (this.demo) { this.state = 'cut'; return; }
-    if (this.mode === 'arena') { this.run = new ArenaRun(this, d.seed ?? '', !!d.train); this.state = 'play'; playMusic(this.world, 'level'); bus.emit('stage', this); this.run.begin(); return; }
+    if (!poor()) for (const q of save.loadout) { const i = POWERS.findIndex((p) => p.id === q); if (i >= 0 && i < 11) ensureRig(this, bossDef(i)); } // l'ombra di chi dona il potere è pronta prima del primo lancio
     if (bossStage) { this.allies = twoAllies(this.world); for (const a of this.allies) ensureRig(this, bossDef(a)); } else if (this.kind === 1) { ensureRig(this, bossDef(this.world)); this.preludeX = this.lv.width * 0.56; }
-    if (bossStage) { this.boss = new Boss(this, this.world, this.lv.width - 7 * TILE, GROUND * TILE); if (this.mode === 'rivincita') this.boss.temper(1.3, 1.1, 0.86); this.cut = this.bossIntro(); this.state = 'intro'; playMusic(this.world, 'level'); } else { this.state = 'play'; playMusic(this.world, 'level'); const v = 'voce' + this.world; if (this.kind === 0 && this.check < 0 && VOICES[this.world] && !save.tips.includes(v)) { save.tips.push(v); this.state = 'intro'; this.cut = this.voice(); } }
+    if (bossStage) { this.boss = new Boss(this, this.world, this.lv.width - 7 * TILE, GROUND * TILE); this.cut = this.bossIntro(); this.state = 'intro'; playMusic(this.world, 'level'); } else { this.state = 'play'; playMusic(this.world, 'level'); const v = 'voce' + this.world; if (this.kind === 0 && this.check < 0 && VOICES[this.world] && !save.tips.includes(v)) { save.tips.push(v); this.state = 'intro'; this.cut = this.voice(); } }
     bus.emit('stage', this);
   }
   /** Prima di entrare in un nuovo mondo parla l'ultima anima presa. Le battute aspettano il giocatore. */
@@ -62,8 +63,8 @@ export class GameScene extends Phaser.Scene {
   }
   /** Una battuta importante: resta sullo schermo finché chi gioca non tocca. */
   *line(who: number | 're', text: string): Generator<number, void, void> { this.skip = false; bus.emit('say', { who: who === 're' ? 'Orvane' : WORLDS[who].boss, text, col: who === 're' ? '#ffb08a' : WORLDS[who].sun, wait: true }); voice(who, text.length); yield 0.14; let t = save.settings.auto ? 1.2 + text.length * 0.055 : 1e9; while (t > 0 && !this.skip && !this.fast) { t -= 0.05; yield 0.05; } this.skip = false; }
-  fast = false; mode: Mode = ''; run: ArenaRun | null = null; edicts: Edict[] = [];
-  private cleanup() { this.ready = false; this.run = null; const used = this.boss; this.ally?.destroy(); this.ally = null; this.shade?.b.destroy(); this.shade = null; for (const a of this.shadeIds) dropRig(this, bossDef(a)); for (const a of this.allies) dropRig(this, bossDef(a)); if (this.kind === 1) dropRig(this, bossDef(this.world)); this.bg.destroy(); for (const f of this.foes) if (!f.dead) f.destroy(); this.tweens.killAll(); if (used) dropRig(this, bossDef(used.id)); for (const k of Object.keys((this.textures as any).list)) if (k.startsWith('foe') || k.startsWith('o-') || k.startsWith('tiles') || k.startsWith('dec') || k.startsWith('hero-')) this.textures.remove(k); }
+  fast = false; puzzles: Puzzle[] = []; gated = false;
+  private cleanup() { this.ready = false; this.boss?.trial?.destroy(); bus.emit('quest', null); const used = this.boss; this.ally?.destroy(); this.ally = null; this.shade?.b.destroy(); this.shade = null; for (const a of this.shadeIds) dropRig(this, bossDef(a)); for (const a of this.allies) dropRig(this, bossDef(a)); if (this.kind === 1) dropRig(this, bossDef(this.world)); this.bg.destroy(); for (const f of this.foes) if (!f.dead) f.destroy(); this.tweens.killAll(); if (used) dropRig(this, bossDef(used.id)); for (const k of Object.keys((this.textures as any).list)) if (k.startsWith('foe') || k.startsWith('o-') || k.startsWith('tiles') || k.startsWith('dec') || k.startsWith('hero-')) this.textures.remove(k); }
 
   /* ───── costruzione ───── */
   private tileIndex(x: number, y: number): number {
@@ -81,7 +82,7 @@ export class GameScene extends Phaser.Scene {
     const r = rng(this.stage * 41 + 7), w = this.phys; let last = -9; for (let x = 3; x < w.cols - 3; x++) { if (x - last < 5) continue; for (let y = 3; y <= GROUND; y++) if (w.at(x, y) === T.Solid && w.at(x, y - 1) === T.Empty && w.solid(x - 1, y) && w.solid(x + 1, y) && w.at(x - 1, y - 1) === T.Empty && w.at(x + 1, y - 1) === T.Empty) { if (r() < (arena ? 0.35 : 0.24)) { this.decor(r() < 0.45 ? 0 : r() < 0.7 ? 1 : 2, x * TILE + 24, y * TILE); last = x; } break; } }
   }
   private spawnAll() {
-    let fi = 0; const portals: Prop[] = [], vr = rng(this.stage * 131 + 17);
+    let fi = 0; const portals: Prop[] = [], quest = new Map<number, typeof this.lv.spawns>(), vr = rng(this.stage * 131 + 17);
     for (const p of this.phys.plats) this.platIm.push(this.add.image(p.x, p.y, p.kind === 'h' || p.kind === 'v' ? 'o-plat' : p.kind === 'crumble' ? 'o-crum' : 'o-page').setOrigin(p.kind === 'h' || p.kind === 'v' ? 20 / 160 : 4 / 56, p.kind === 'h' || p.kind === 'v' ? 12 / 56 : 4 / 34).setScale(0.5).setDepth(22));
     for (const s of this.lv.spawns) {
       const P = (key?: string, oy = 1, d = 14): Prop => { const q: Prop = { t: s.t, x: s.x, y: s.y, k: 0, on: false, a: 0, tx: s.tx, ty: s.ty }; if (key) q.im = this.add.image(s.x, s.y, 'o-' + key).setOrigin(0.5, oy).setScale(0.5).setDepth(d); this.props.push(q); return q; };
@@ -90,15 +91,20 @@ export class GameScene extends Phaser.Scene {
         case '*': { const i = fi++; if (!this.frags[i] && !save.stages[this.stage]?.frags[i]) this.picks.push(new Pickup(this, 'frag', s.x, s.y - 26, false, 1, i)); else this.frags[i] = true; break; }
         case 'b': P('crate', 56 / 60, 24); break; case 'K': P('shrine', 140 / 150); break; case 'E': P('gate', 220 / 230, 13); break; case 'S': P('spring', 44 / 50, 23); break; case 'P': P('crush', 178 / 190, 19); break; case 'I': P('icicle', 6 / 100, 24); break; case 'L': P('laser', 6 / 60, 24); break; case 'U': P(); break; case 'A': P(); break;
         case 'G': { const q = P('hook', 0.5, 24); q.y -= 24; q.im!.setY(q.y); this.hooks.push({ x: q.x, y: q.y }); break; } case 'Q': case 'R': { const q = P('portal', 0.5, 15); q.y -= 54; q.im!.setY(q.y); portals.push(q); break; }
+        case 'N': case 'V': case 'Z': case 'H': { const l = quest.get(s.chunk) ?? []; l.push(s); quest.set(s.chunk, l); break; }
         case 'd': this.decor(0, s.x, s.y); break; case 'D': this.decor(2, s.x, s.y); break;
         default: if (FOE_OF[s.t]) { const [k, e] = this.variant(FOE_OF[s.t], vr()); this.foes.push(new Foe(this, k, s.x, s.y, false, e)); }
       }
     }
+    for (const [i, l] of quest) { const c = this.lv.chunks[i], q = new Puzzle(this, PUZZLES[c.name], l, this.stage * 13 + i); q.x0 = c.x0; q.x1 = c.x1; this.puzzles.push(q); }
     for (let i = 0; i + 1 < portals.length; i += 2) { portals[i].mate = portals[i + 1]; portals[i + 1].mate = portals[i]; }
     if (this.stage === 0) this.tips = [{ x: 0, id: 'move' }, { x: 17, id: 'jump' }, { x: 24, id: 'attack' }, { x: 45, id: 'double' }, { x: 74, id: 'dodge' }, { x: 132, id: 'charge' }, { x: 165, id: 'plunge' }]; else if (this.kind === 0 && this.world > 0) this.tips = [{ x: 8, id: 'power' + (this.world - 1) }];
     if (this.kind === 1 && this.world === 0) this.tips = [{ x: 6, id: 'crown' }];
   }
 
+  /** Il re non passa oltre il primo cancello ancora chiuso. */
+  limit() { if (this.kind === 2 || this.ambush) return; const q = this.puzzles.find((k) => !k.done); this.gated = !!q; this.bounds = { l: 0, r: q ? q.gx - 14 : this.lv.width }; }
+  pay(x: number, y: number, n: number) { for (let i = 0; i < n; i++) this.picks.push(new Pickup(this, 'spark', x, y, true)); }
   /** Varietà progressiva: i tipi nuovi entrano uno alla volta, un mondo dopo l'altro, sempre negli stessi punti. */
   private variant(k: FoeKind, r: number): [FoeKind, Elite] {
     const W = this.world, e: Elite = W > 0 && r > 0.93 && k !== 'bomba' && k !== 'torretta' ? (['furia', 'tempra', 'vendetta'] as const)[(this.stage + Math.floor(r * 1000)) % 3] : ''; const q = (r * 7.3) % 1;
@@ -106,8 +112,8 @@ export class GameScene extends Phaser.Scene {
   }
   /* ───── servizi per le entità ───── */
   targets(): Target[] { const a: Target[] = this.foes.filter((f) => !f.dead && f.spawnT <= 0.2); if (this.ally && !this.ally.dead) a.push(this.ally); if (this.boss && !this.boss.dead) a.push(this.boss); return a; }
-  /** Al massimo due nemici attaccano insieme: uno nella difficoltà più dolce, tre in quella più dura e nelle ondate alte dell'Arena. */
-  mayStrike(f: Foe) { const n = [1, 2, 3][save.settings.diff] + (this.run && this.run.wave > 11 ? 1 : 0); let k = 0; for (const q of this.foes) if (q !== f && q.striking) k++; return k < n; }
+  /** Al massimo due nemici attaccano insieme: uno nella difficoltà più dolce, tre in quella più dura. Chi sta oltre un cancello chiuso aspetta. */
+  mayStrike(f: Foe) { if (this.gated && f.x > this.bounds.r) return false; const n = [1, 2, 3][save.settings.diff]; let k = 0; for (const q of this.foes) if (q !== f && q.striking) k++; return k < n; }
   nearest(x: number, y: number, r: number): Target | null { let b: Target | null = null, d = r; for (const t of this.targets()) { const q = Math.hypot(t.x - x, t.y - t.h / 2 - y); if (q < d) { d = q; b = t; } } return b; }
   addShot(s: Shot) { if (this.shots.length < 130) this.shots.push(s); else s.kill(false); } addZone(z: Zone) { this.zones.push(z); } later(t: number, f: () => void) { this.timers.push({ t, f }); } untilLand(_h: Hero, f: () => void) { this.landQ = f; }
   floorAt(x: number, y: number) { const tx = clamp(Math.floor(x / TILE), 0, this.phys.cols - 1); for (let ty = Math.max(0, Math.floor((y - 6) / TILE)); ty < ROWS; ty++) if (this.phys.solid(tx, ty) || this.phys.at(tx, ty) === T.OneWay) return ty * TILE; return GROUND * TILE; }
@@ -120,13 +126,14 @@ export class GameScene extends Phaser.Scene {
   sunStrike(x: number, y: number) { const c = pick(POWERS).color; this.addZone(new Zone(this, x + rand(-40, 40), this.floorAt(x, y), { style: 'fulmine', col: c, delay: 0.08, life: 0.1, dmg: 12 * this.hero.power, hero: true, w: 70 })); }
   spawnFoe(k: FoeKind, x: number, y: number, amb = false, el: Elite = '') { const f = new Foe(this, k, x, y, amb, el); f.alert = true; f.home.y = y; this.foes.push(f); this.fx.ring(x, y - f.h / 2, 60, this.wd.foe.g, 0.3, 8); return f; }
   /** Rompe casse e rocce nell'area: le rocce cedono ai colpi pesanti o a tre fendenti. */
-  smash(x: number, y: number, w: number, h: number, heavy: boolean) {
+  smash(x: number, y: number, w: number, h: number, heavy: boolean, dir: number = this.hero.facing, disc = false) {
+    for (const q of this.puzzles) q.poke(x, y, w, h, dir, disc); this.boss?.trial?.poke(x, y, w, h, dir);
     for (const p of this.props) if (p.t === 'b' && !p.on && p.x > x - 22 && p.x < x + w + 22 && p.y > y && p.y - 46 < y + h) { p.on = true; p.im!.destroy(); this.fx.burst(p.x, p.y - 24, { n: 16, tex: 'shard', col: [this.wd.top, this.wd.ground], add: false, sp: [140, 460], g: 1200, s0: 0.45, s1: 0.2, vr: 12, life: [0.5, 0.9] }); sfx('hit'); for (let i = 0; i < 4; i++) this.picks.push(new Pickup(this, 'spark', p.x, p.y - 24, true)); if (Math.random() < 0.16) this.picks.push(new Pickup(this, 'heart', p.x, p.y - 24, true)); }
     const x0 = Math.floor(x / TILE), x1 = Math.floor((x + w) / TILE), y0 = Math.floor(y / TILE), y1 = Math.floor((y + h) / TILE); if (x1 - x0 > 40) return;
     for (let ty = Math.max(0, y0); ty <= Math.min(ROWS - 1, y1); ty++) for (let tx = Math.max(0, x0); tx <= x1; tx++) { if (this.phys.at(tx, ty) !== T.Break) continue; const k = tx + ',' + ty, n = (this.tileHp.get(k) ?? 3) - (heavy ? 3 : 1); this.tileHp.set(k, n); const cx = tx * TILE + 24, cy = ty * TILE + 24; this.fx.burst(cx, cy, { n: n > 0 ? 4 : 14, tex: 'shard', col: [this.wd.ground, this.wd.top], add: false, sp: [100, 420], g: 1200, s0: 0.4, s1: 0.15, vr: 10, life: [0.4, 0.9] }); if (n <= 0) { this.phys.set(tx, ty, T.Empty); this.retile(tx, ty); sfx('slam'); this.fx.shake(5); } else sfx('hit'); }
   }
   collect(p: Pickup) { const h = this.hero; if (p.kind === 'spark') { const v = p.val * (trib(10) && Math.random() < [0, 0.3, 0.6][trib(10)] ? 2 : 1); this.sparksGot += v; save.sparks += v; sfx('spark'); this.fx.burst(p.x, p.y, { n: 4, tex: 'streak', col: '#ffd98a', sp: [60, 200], s0: 0.35, stretch: true, life: [0.12, 0.25] }); } else if (p.kind === 'heart') { h.heal(28); sfx('heart'); this.fx.burst(p.x, p.y, { n: 12, col: ['#ff5f7a', '#ffd98a'], ang: -1.57, spread: 2, sp: [60, 240], s0: 0.4 }); } else { this.frags[p.idx] = true; sfx('frag'); this.fx.ring(p.x, p.y, 120, this.wd.sun); this.fx.explode(p.x, p.y, 50, this.wd.sun); this.hitstop = 0.06; vibrate(30); bus.emit('frag', this.frags.filter(Boolean).length); } }
-  onKill(_f: Foe) { this.run?.killed(); }
+  onKill(_f: Foe) {}
   /** Nemici dell'imboscata ancora da battere: quelli in arrivo più quelli davvero in campo. */
   private ambushLeft() { return this.ambush!.n + this.foes.reduce((a, f) => a + (f.ambush && !f.dead ? 1 : 0), 0); }
 
@@ -144,14 +151,15 @@ export class GameScene extends Phaser.Scene {
       if (this.ally) { if (this.state === 'play' || this.ally.st === 'via') this.ally.update(dt * ws); if (this.ally.gone) this.ally = null; }
       if (this.preludeX && this.state === 'play' && !this.ambush && !this.ally && this.hero.b.grounded && this.hero.x > this.preludeX && !this.lv.chunks.some((c) => c.name.startsWith('imboscata') && this.hero.x > c.x0 - 200 && this.hero.x < c.x1)) { this.preludeX = 0; this.ally = new Ally(this, this.world, true); }
       if (this.state !== 'cut' || this.boss?.defeated) this.boss?.update(dt * ws); for (const s of [...this.shots]) if (s.alive) s.update(dt * (s.hero ? 1 : ws)); this.shots = this.shots.filter((s) => s.alive); for (const z of [...this.zones]) if (z.alive) z.update(dt * (z.o.hero ? 1 : ws)); this.zones = this.zones.filter((z) => z.alive);
-      for (const p of this.picks) if (p.alive && (p.loose || Math.abs(p.x - this.hero.x) < 1100)) p.update(dt); this.picks = this.picks.filter((p) => p.alive); this.updateProps(dt, ws);
-    } else { this.hero.animate(0); this.boss?.draw(0, 0); this.zones.forEach((z) => z.update(0)); }
+      for (const p of this.picks) if (p.alive && (p.loose || Math.abs(p.x - this.hero.x) < 1100)) p.update(dt); this.picks = this.picks.filter((p) => p.alive); this.updateProps(dt, ws); this.solve(dt, ws);
+    } else { this.hero.animate(0); this.boss?.draw(0, 0); this.zones.forEach((z) => z.update(0)); this.solve(0, 0); }
     this.drawShade(dt); this.shadows(); this.fx.update(dt, raw); this.eclipsePulse = Math.max(0, this.eclipsePulse - raw * 0.45); if (!this.boss?.defeated && !this.demo) this.bg.eclipse = damp(this.bg.eclipse, this.hero.totalT > 0 ? 1 : Math.max(Math.min(1, this.eclipsePulse * 1.6), this.boss && this.state !== 'intro' ? (1 - this.boss.hp / this.boss.maxHp) * 0.86 : 0), 5, raw); this.camera(raw); this.bg.update(dt * (ws * 0.7 + 0.3), this.view, this.lv.width); this.lighting(); if (this.slowT > 0) { const g = this.fx.gA, v = this.view; g.fillStyle(0x1fa59b, 0.11).fillRect(v.x - 20, v.y - 20, v.w + 40, v.h + 40); } if (this.penT > 0) { const v = this.view; this.fx.gB.fillStyle(0x12082a, 0.5 * Math.min(1, this.penT * 5)).fillRect(v.x - 20, v.y - 20, v.w + 40, v.h + 40); } bus.emit('frame', this);
   }
+  private solve(dt: number, ws: number) { for (const q of this.puzzles) q.update(dt, ws); if (this.boss && !this.boss.dead && this.state !== 'cut') this.boss.trial?.update(dt * (this.boss.broken ? 0 : 1)); }
   private shadows() { const g = this.fx.gB, s = (x: number, y: number, w: number) => { const f = this.floorAt(x, y); const k = clamp(1 - (f - y) / 260, 0, 1); if (k > 0 && f < ROWS * TILE) g.fillStyle(0x0a0418, 0.34 * k).fillEllipse(x, f + 2, w * (0.6 + 0.4 * k), 9); }; if (this.hero.alive) s(this.hero.x, this.hero.y, 58); for (const f of this.foes) s(f.x, f.y, f.w * 1.35); }
   private camera(dt: number) {
     const W = this.scale.width, H = this.scale.height; let z = Math.min(H / VIEW_H, W / 620); z = Math.max(z, W / 1320); const side = input.touch && W > H, arena = this.kind === 2 && side && !this.focus && !this.demo; const tall = this.kind === 2 && W < H && !this.focus && !this.demo && !!this.boss; if (arena) z *= 0.93; if (tall) z *= 0.84; const zz = z * this.zoomK, v = this.view, h = this.hero; v.w = W / zz; v.h = H / zz;
-    this.look = damp(this.look, h.facing * 70 + h.b.vx * 0.16, 2.2, dt); const F = this.focus; let tx = (F ? F.x : h.x + this.look + (side ? 46 : 0) + (tall ? clamp((this.boss!.x - h.x) * 0.45, -190, 190) : 0)) - v.w / 2, ty = (F ? F.y : h.y - 60) - v.h * 0.56; const l = this.bounds.l - (this.kind === 2 ? 24 : 0), r = this.bounds.r + (this.kind === 2 ? 24 : 0), bot = ROWS * TILE + Math.max(0, v.h - VIEW_H) * 0.3;
+    this.look = damp(this.look, h.facing * 70 + h.b.vx * 0.16, 2.2, dt); const F = this.focus; let tx = (F ? F.x : h.x + this.look + (side ? 46 : 0) + (tall ? clamp((this.boss!.x - h.x) * 0.45, -190, 190) : 0)) - v.w / 2, ty = (F ? F.y : h.y - 60) - v.h * 0.56; const l = this.bounds.l - (this.kind === 2 ? 24 : 0), r = this.kind === 2 ? this.bounds.r + 24 : this.gated ? Math.min(this.lv.width, this.bounds.r + 150) : this.bounds.r, bot = ROWS * TILE + Math.max(0, v.h - VIEW_H) * 0.3;
     if (r - l < v.w + (arena ? 130 : 0)) tx = arena ? l + 4 : (l + r) / 2 - v.w / 2; else tx = clamp(tx, l, r - v.w); if (F && this.boss?.defeated) tx = F.x - v.w / 2; ty = Math.min(ty, bot - v.h); if (!F && h.b.grounded === false && ty > v.y - 1 && ty < v.y + 40) ty = v.y; if (F && this.boss?.defeated && W > H) ty = F.y - v.h * 0.56; else if (!this.demo) ty = clamp(ty, bot - v.h - 210, bot - v.h); else if (F) ty = F.y - v.h * 0.56; const kx = this.zoomK !== 1 || F ? 4.5 : 8; v.x = this.camInit ? damp(v.x, tx, kx, dt) : tx; v.y = this.camInit ? damp(v.y, ty, 5, dt) : ty; this.camInit = true;
     const s = this.fx.shakeAmt, ox = s ? rand(-s, s) * 0.5 : 0, oy = s ? rand(-s, s) * 0.5 : 0, c = this.cameras.main; c.setZoom(zz); c.setScroll(v.x + ox - (W - v.w) / 2, v.y + oy - (H - v.h) / 2);
   }
@@ -159,7 +167,7 @@ export class GameScene extends Phaser.Scene {
   private lighting() {
     // il buio è una tela minuscola con dei fori, caricata una volta per fotogramma: prima ogni lume costava un passaggio intero sulla scheda grafica
     const d = this.dark; if (!d) return; const v = this.view, c = this.ink.context, sx = 192 / v.w, sy = 108 / v.h, L = halo(), e = (x: number, y: number, r: number, a = 1) => { if (x < v.x - r || x > v.x + v.w + r || y < v.y - r || y > v.y + v.h + r) return; c.globalAlpha = a; c.drawImage(L, (x - r - v.x) * sx, (y - r - v.y) * sy, r * 2 * sx, r * 2 * sy); }; d.setPosition(v.x, v.y).setDisplaySize(v.w, v.h); c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1; c.clearRect(0, 0, 192, 108); c.fillStyle = `rgba(10,3,22,${this.kind === 2 ? 0.62 : 0.8})`; c.fillRect(0, 0, 192, 108); c.globalCompositeOperation = 'destination-out';
-    e(this.hero.x, this.hero.y - 44, 230 + Math.sin(this.time0 * 3) * 8); e(this.hero.x, this.hero.y - 44, 130); for (const l of this.lamps) { e(l.x, l.y, l.r); e(l.x, l.y, l.r * 0.5); } for (const s of this.shots) e(s.x, s.y, 90); for (const f of this.foes) e(f.x, f.y - 30, 84, 0.85); if (this.boss && this.boss.alpha > 0.1) e(this.boss.x, this.boss.y - 70, 170); for (const z of this.zones) e(z.x, z.y - 20, 130, 0.9); for (const p of this.picks) e(p.x, p.y, 52, 0.8); for (const p of this.props) if (p.t === 'K' || p.t === 'E' || p.t === 'Q' || p.t === 'R') e(p.x, p.y - 80, 170); this.ink.refresh();
+    e(this.hero.x, this.hero.y - 44, 230 + Math.sin(this.time0 * 3) * 8); e(this.hero.x, this.hero.y - 44, 130); for (const l of this.lamps) { e(l.x, l.y, l.r); e(l.x, l.y, l.r * 0.5); } for (const s of this.shots) e(s.x, s.y, 90); for (const f of this.foes) e(f.x, f.y - 30, 84, 0.85); if (this.boss && this.boss.alpha > 0.1) e(this.boss.x, this.boss.y - 70, 170); for (const z of this.zones) e(z.x, z.y - 20, 130, 0.9); for (const p of this.picks) e(p.x, p.y, 52, 0.8); for (const p of this.props) if (p.t === 'K' || p.t === 'E' || p.t === 'Q' || p.t === 'R') e(p.x, p.y - 80, 170); for (const q of this.puzzles) if (q.x1 > v.x && q.x0 < v.x + v.w) for (const k of [...q.nodes, q.aux, q.end]) if (k) e(k.x, k.cy, k.on ? 150 : 74, 0.9); this.ink.refresh();
   }
   private updateProps(dt: number, ws: number) {
     const h = this.hero, g = this.fx.gA, v = this.view, play = this.state === 'play'; this.phys.plats.forEach((p: Plat, i) => { const im = this.platIm[i]; im.setPosition(p.x + (p.kind === 'crumble' && p.touched && p.on ? rand(-2, 2) : 0), p.y); if (p.kind === 'crumble') { im.setAlpha(damp(im.alpha, p.on ? 1 : 0, 16, dt)); if (p.touched && p.on && Math.random() < 0.3) this.fx.dust(p.x + 24, p.y + 16, 1); } else if (p.kind[0] === 't') { im.setAlpha(damp(im.alpha, p.on ? (p.t > 0.52 ? 0.55 + 0.45 * Math.sin(p.t * 160) : 1) : 0.12, 18, dt)); } });
@@ -179,12 +187,11 @@ export class GameScene extends Phaser.Scene {
         case 'A': if (alive && !p.on && dx < 60) { p.on = true; const c = this.lv.chunks.find((q) => p.x >= q.x0 && p.x < q.x1)!; this.startAmbush(c.x0, c.x1); } break;
       }
     }
-    this.run?.update(dt);
     if (this.ambush && this.ambushLeft() <= 0) { this.ambush.k -= dt; if (this.ambush.k < 0) this.nextWave(); }
   }
   private startAmbush(l: number, r: number) { this.bounds = { l, r }; const bars = [l + 10, r - 10].map((x) => this.add.image(x, GROUND * TILE, 'o-bars').setOrigin(0.5, 1).setScale(0.6, 0.02).setDepth(36)); bars.forEach((b) => this.tweens.add({ targets: b, scaleY: 0.75, duration: 260, ease: 'Back.out' })); this.ambush = { l, r, wave: 0, n: 0, bars, k: 0.6 }; setHeat(1); sfx('gate'); this.fx.shake(8); bus.emit('ambush', true); }
   private nextWave() {
-    const a = this.ambush!; const total = this.kind === 0 ? 2 : 3; if (a.wave >= total) { a.bars.forEach((b) => this.tweens.add({ targets: b, scaleY: 0, duration: 300, onComplete: () => b.destroy() })); this.bounds = { l: 0, r: this.lv.width }; this.ambush = null; setHeat(0); sfx('check'); this.picks.push(new Pickup(this, 'heart', (a.l + a.r) / 2, GROUND * TILE - 100, true)); for (let i = 0; i < 12; i++) this.picks.push(new Pickup(this, 'spark', (a.l + a.r) / 2, GROUND * TILE - 100, true)); bus.emit('ambush', false); return; }
+    const a = this.ambush!; const total = this.kind === 0 ? 2 : 3; if (a.wave >= total) { a.bars.forEach((b) => this.tweens.add({ targets: b, scaleY: 0, duration: 300, onComplete: () => b.destroy() })); this.ambush = null; this.limit(); setHeat(0); sfx('check'); this.picks.push(new Pickup(this, 'heart', (a.l + a.r) / 2, GROUND * TILE - 100, true)); for (let i = 0; i < 12; i++) this.picks.push(new Pickup(this, 'spark', (a.l + a.r) / 2, GROUND * TILE - 100, true)); bus.emit('ambush', false); return; }
     const W = this.world, pool: FoeKind[] = (['fante', 'fante', 'tiratore', 'volante', 'saltatore', 'giostra', 'bomba', 'mortaio', 'scudiero'] as FoeKind[]).slice(0, clamp(3 + Math.ceil(W * 0.9) + this.kind, 3, 9)), n = Math.min(6, 3 + Math.floor(W / 4) + (a.wave > 0 ? 1 : 0)); a.wave++; a.n = n; a.k = 0.5;
     for (let i = 0; i < n; i++) { const last = a.wave === total, el: Elite = i === 0 && last && W > 0 ? pick(['furia', 'tempra', 'vendetta'] as const) : '', k: FoeKind = i === 0 && last && W > 0 ? pick(W > 2 ? ['scudiero', 'giostra', 'saltatore'] : ['fante', 'saltatore']) : i === 1 && W > 2 && a.wave === 2 ? 'araldo' : pick(pool); let x = rand(a.l + 90, a.r - 90); if (Math.abs(x - this.hero.x) < 170) x = clamp(this.hero.x + (x < this.hero.x ? -210 : 210), a.l + 60, a.r - 60); this.later(i * 0.16, () => { if (this.ambush) this.ambush.n--; if (this.ambush) this.spawnFoe(k, x, k === 'volante' ? GROUND * TILE - 170 : GROUND * TILE, true, el); }); } bus.emit('wave', { i: a.wave, n: total });
   }
@@ -192,18 +199,21 @@ export class GameScene extends Phaser.Scene {
   /* ───── sequenze ───── */
   private rank() { const par = this.kind === 2 ? 80 + this.world * 5 : 165, s = 100 - this.hero.hits * 6 - Math.max(0, (this.time0 - par) / par) * 40; return s >= 82 ? 3 : s >= 60 ? 2 : s >= 35 ? 1 : 0; }
   private record(power?: string): Result {
-    if (this.kind === 2 && !this.mode) save.fails[this.world] = 0; const g0 = grade(), old = save.stages[this.stage], first = !old, rank = this.rank(), bonus = Math.round((this.kind === 2 ? 150 + this.world * 40 : 50 + this.world * 12) * (first ? 1 : 0.35) * (1 + rank * 0.15)); save.sparks += bonus; const fr = this.kind === 2 ? [] : this.frags.map((f, i) => f || !!old?.frags[i]); save.stages[this.stage] = { time: old ? Math.min(old.time, this.time0) : this.time0, frags: fr, rank: Math.max(rank, old?.rank ?? 0) }; save.unlocked = Math.max(save.unlocked, Math.min(35, this.stage + 1)); save.current = null; save.tot.time += this.time0; const st = this.hero.stats; st.time = this.time0; if (grade() > g0) { save.news.push('g' + (grade() - 1)); save.trial = GRADES[grade() - 1].id; } const had = save.edicts[this.stage] ?? [false, false, false], now = this.edicts.map((e) => e.ok(st)), fresh = now.map((v, i) => v && !had[i]); save.edicts[this.stage] = had.map((v, i) => v || now[i]); const won = fresh.filter(Boolean).length; save.sparks += won * 40; const re = this.mode === 'rivincita' && !save.rematch[this.world]; if (this.mode === 'rivincita') { save.rematch[this.world] = true; }
-    if (power && !save.powers.includes(power)) { save.powers.push(power); const i = save.loadout.indexOf(null); if (i >= 0 && power !== 'totale') save.loadout[i] = power; const k = save.tribs.indexOf(null); if (k >= 0 && k < 3) save.tribs[k] = this.world; save.news.push('t' + this.world); if (save.powers.length === 2) save.news.push('arena'); } persist(true); return { stage: this.stage, time: this.time0, hits: this.hero.hits, kills: this.kills, sparks: this.sparksGot, frags: this.frags, rank, power, first, bonus, edicts: this.edicts.map((e, i) => ({ text: e.text, now: e.now(st), ok: now[i], fresh: fresh[i], had: had[i] })), re, mode: this.mode };
+    const boss = this.kind === 2, w = this.world, g0 = grade(), old = save.stages[this.stage], first = !old, rank = this.rank(), bonus = Math.round((boss ? 150 + w * 40 : 60 + w * 14) * (first ? 1 : 0.5) * (1 + rank * 0.15)), st = this.hero.stats; if (boss) save.fails[w] = 0; save.sparks += bonus; st.time = this.time0;
+    const fr = boss ? [] : this.frags.map((f, i) => f || !!old?.frags[i]); save.stages[this.stage] = { time: old ? Math.min(old.time, this.time0) : this.time0, frags: fr, rank: Math.max(rank, old?.rank ?? 0) }; save.unlocked = Math.max(save.unlocked, Math.min(35, this.stage + 1)); save.current = null; save.tot.time += this.time0;
+    const re = boss && !first && !save.rematch[w]; if (re) save.rematch[w] = true;
+    if (power && !save.powers.includes(power)) { save.powers.push(power); const i = save.loadout.indexOf(null); if (i >= 0 && power !== 'totale') save.loadout[i] = power; if (save.gift === null) save.gift = w; save.news.push('t' + w); }
+    if (grade() > g0) { save.news.push('g' + (grade() - 1)); save.trial = GRADES[grade() - 1].id; } persist(true); return { stage: this.stage, time: this.time0, hits: this.hero.hits, kills: this.kills, sparks: this.sparksGot, frags: this.frags, rank, power, first, bonus, re };
   }
   private finish(x: number, y: number) { this.state = 'cut'; const r = this.record(); duck(0.4); sfx('win'); this.cutW = 0; this.cut = this.gateOut(x, y, r); }
   private *gateOut(x: number, y: number, r: Result): Generator<number, void, void> { const h = this.hero; bus.emit('bars', true); h.pose = 'float'; h.b.vx = h.b.vy = 0; this.fx.ring(x, y, 220, this.wd.sun, 0.6, 18); for (let i = 0; i < 34; i++) { h.b.x = lerp(h.b.x, x, 0.12); h.b.y = lerp(h.b.y, y + 46, 0.1); h.b.vy = 0; h.b.vx = 0; h.rig.scale = lerp(0.88, 0.2, smooth(i / 34)); yield 0.018; } this.fx.explode(x, y, 130, this.wd.sun); this.fx.flash(this.wd.sun, 0.6); h.rig.root.setVisible(false); h.cape.g.setVisible(false); yield 0.7; this.state = 'done'; bus.emit('bars', false); bus.emit('result', r); }
   /** Attesa che si può saltare con un tocco: nessuna scena trattiene chi vuole giocare. */
   *rest(t: number): Generator<number, void, void> { while (t > 0 && !this.skip) { const d = Math.min(t, 0.05); t -= d; yield d; } }
   private *bossIntro(): Generator<number, void, void> {
-    const b = this.boss!, h = this.hero, wide = this.scale.width > this.scale.height; this.skip = false; input.blocked = true; b.alpha = 0; bus.emit('bars', true); if (!this.mode && save.fails[this.world]) this.fast = this.skip = true;
+    const b = this.boss!, h = this.hero, wide = this.scale.width > this.scale.height; this.skip = false; input.blocked = true; b.alpha = 0; bus.emit('bars', true); if (save.fails[this.world]) this.fast = this.skip = true;
     this.focus = { x: h.x + 60, y: h.y - 66 }; this.zoomK = wide ? 1.3 : 1.05; h.script = { x: 1 }; yield* this.rest(0.7); h.script = { x: 0 }; yield* this.rest(0.25);
     this.focus = { x: b.x - (wide ? 110 : 0), y: b.floorY - Math.min(120, b.h * 0.5) }; yield* this.rest(0.5); yield* this.entrance(b); b.alpha = 1; b.air = false; b.b.y = b.flies ? b.floorY - (b.id === 10 ? 30 : 60) : b.floorY; b.twist = 0;
-    b.pose = 'roar'; sfx('roar'); this.fx.shake(10); this.skip = false; bus.emit('bossIntro', this.world); voice(this.world, this.wd.taunt.length); for (const [w, t] of [['a', this.mode === 'rivincita' ? this.world === 2 || this.world === 10 ? 'ANCORA TU. PIÙ FORTE, STAVOLTA.' : 'Volevi la rivincita? Eccola. Non mi trattengo.' : this.wd.taunt], ['b', this.wd.reply]] as const) { if (this.fast) break; bus.emit('duelLine', { w, t }); if (w === 'b') voice('re', t.length); yield 0.15; let q = save.settings.auto ? 1.2 + t.length * 0.05 : 1e9; while (q > 0 && !this.skip && !this.fast) { q -= 0.05; yield 0.05; } this.skip = false; }
+    b.pose = 'roar'; sfx('roar'); this.fx.shake(10); this.skip = false; bus.emit('bossIntro', this.world); voice(this.world, this.wd.taunt.length); for (const [w, t] of [['a', save.powers.includes(POWERS[this.world].id) ? this.world === 2 || this.world === 10 ? 'ANCORA TU.' : 'Di nuovo qui? D’accordo.' : this.wd.taunt], ['b', this.wd.reply]] as const) { if (this.fast) break; bus.emit('duelLine', { w, t }); if (w === 'b') voice('re', t.length); yield 0.15; let q = save.settings.auto ? 1.2 + t.length * 0.05 : 1e9; while (q > 0 && !this.skip && !this.fast) { q -= 0.05; yield 0.05; } this.skip = false; }
     b.pose = 'idle'; this.focus = null; this.zoomK = 1; bus.emit('bossGo'); yield 0.2; bus.emit('bars', false); h.script = null; input.blocked = false; input.flush(); this.skip = this.fast = false; this.state = 'play'; playMusic(this.world, 'boss'); b.start();
   }
   /** Ogni custode entra in scena a modo suo. */
@@ -241,7 +251,7 @@ export class GameScene extends Phaser.Scene {
   dropHeart(x: number, y: number) { this.picks.push(new Pickup(this, 'heart', x, y, true)); }
   bossDown() {
     this.skip = false; this.ally?.destroy(); this.ally = null; this.penT = 0; this.focus = null; setHeat(0);
-    if (this.run) return this.run.bossDown(); const b = this.boss!, id = POWERS[this.world].id, isNew = !save.powers.includes(id); this.foes.forEach((f) => !f.dead && f.die(1)); this.timers = []; this.hero.orbs = []; this.hero.beamT = this.hero.shieldT = this.hero.zipT = 0; this.landQ = null; this.hitstop = 0.42; this.bg.front(1.35); this.fx.flash('#ffffff', 0.9); this.fx.shake(24); this.fx.ring(b.x, b.y - b.h / 2, 520, this.wd.sun, 0.9, 24); sfx('kill'); sfx('boom'); vibrate([80, 50, 80]); duck(0.12, 0.2); this.state = 'cut'; input.blocked = true; const r = this.record(id); this.cutW = 0; this.cut = this.absorb(r, isNew);
+    const b = this.boss!, id = POWERS[this.world].id, isNew = !save.powers.includes(id); this.foes.forEach((f) => !f.dead && f.die(1)); this.timers = []; this.hero.orbs = []; this.hero.beamT = this.hero.shieldT = this.hero.zipT = 0; this.landQ = null; this.hitstop = 0.42; this.bg.front(1.35); this.fx.flash('#ffffff', 0.9); this.fx.shake(24); this.fx.ring(b.x, b.y - b.h / 2, 520, this.wd.sun, 0.9, 24); sfx('kill'); sfx('boom'); vibrate([80, 50, 80]); duck(0.12, 0.2); this.state = 'cut'; input.blocked = true; const r = this.record(id); this.cutW = 0; this.cut = this.absorb(r, isNew);
   }
   private *absorb(r: Result, isNew: boolean): Generator<number, void, void> {
     const b = this.boss!, h = this.hero, P = POWERS[this.world], c = P.color, side = h.x < b.x ? -1 : 1; bus.emit('bars', true); bus.emit('absorb', 'start'); h.pose = ''; h.plunge = false; h.atk = 0; h.b.vx = 0; h.inv = 0; h.hurtT = 0; h.slowFix(); yield 0.12;
@@ -249,7 +259,7 @@ export class GameScene extends Phaser.Scene {
     for (let i = 0; i < 38 && Math.abs(h.x - tx) > 7; i++) { const d = sign(tx - h.x); h.m.facing = d as number; const far = Math.abs(tx - h.x); if (far > 260) { h.b.x += d * far * 0.12; } h.script.x = d * clamp(far / 90, 0.35, 1); yield 0.018; } h.script.x = 0; h.b.vx = 0; h.m.facing = -side; h.pose = 'grab'; yield 0.2; sfx('absorb'); vibrate([20, 60, 20, 60, 20, 60, 40]);
     const core = () => h.rig.at('torso', 1, -20); h.eyeTmp = hex(P.eye); for (let i = 0; i < 66; i++) { const k = i / 66; this.bg.eclipse = smooth(k * 1.08); this.bg.sunY = lerp(0.27, 0.4, smooth(k)); this.bg.sunX = lerp(0.72, this.scale.width > this.scale.height ? 0.72 : 0.54, k); const s = { x: b.x + rand(-b.w * 0.4, b.w * 0.4), y: b.y - rand(10, b.h * 0.8) }; this.fx.burst(s.x, s.y, { n: 3, tex: 'streak', col: [c, '#ffffff'], ang: -1.57, spread: 2.4, sp: [80, 320], s0: 0.9, s1: 0.2, life: [0.4, 0.7], to: core }); if (i % 6 === 0) { const q = core(); this.fx.bolt(s.x, s.y, q.x, q.y, c, 5, 0.2, 18); this.fx.shake(2 + k * 7); } const q = core(); this.fx.burst(q.x, q.y, { n: 1, tex: 'glow', col: c, sp: [0, 0], s0: 1 + k * 3.2, life: [0.1, 0.16] }); h.eyeT = 3; b.alpha = lerp(1, 0.7, k); yield 0.024; }
     this.bg.eclipse = 1; this.hitstop = 0.1; this.fx.flash(c, 0.85); this.fx.shake(20); h.reskin(); h.pose = 'float'; h.eyeT = 4; const q = core(); for (let i = 0; i < 3; i++) this.fx.ring(q.x, q.y, 220 + i * 170, i % 2 ? '#ffffff' : c, 0.6 + i * 0.16, 20); this.fx.burst(q.x, q.y, { n: 46, tex: 'streak', col: [c, '#ffffff'], sp: [300, 1000], s0: 1.1, stretch: true, life: [0.4, 0.9] }); bus.emit('absorb', { power: P, isNew }); const wide = this.scale.width > this.scale.height; this.focus = { x: h.x - (wide ? 150 : 0), y: h.y - (wide ? 92 : 20) }; if (wide) this.zoomK = 1.6;
-    for (let i = 0; i < 34; i++) { const z = core(); this.fx.burst(z.x, z.y + 30, { n: 1, tex: 'streak', col: [c, '#fff'], ang: -1.57, spread: 0.25, r: 44, sp: [180, 460], s0: 0.7, stretch: true }); yield 0.034; } h.pose = 'king'; this.fx.dust(h.x, h.y, 10); sfx('slam'); kingTheme(1); this.fx.shake(7); duck(0.6, 0.6); for (let i = 0; i < 22; i++) { yield 0.05; if (this.skip) break; } this.skip = false; if (isNew || this.mode === 'rivincita') yield* this.capture(b, isNew); this.state = 'done'; bus.emit('bars', false); input.blocked = false; bus.emit('result', r);
+    for (let i = 0; i < 34; i++) { const z = core(); this.fx.burst(z.x, z.y + 30, { n: 1, tex: 'streak', col: [c, '#fff'], ang: -1.57, spread: 0.25, r: 44, sp: [180, 460], s0: 0.7, stretch: true }); yield 0.034; } h.pose = 'king'; this.fx.dust(h.x, h.y, 10); sfx('slam'); kingTheme(1); this.fx.shake(7); duck(0.6, 0.6); for (let i = 0; i < 22; i++) { yield 0.05; if (this.skip) break; } this.skip = false; if (isNew || r.re) yield* this.capture(b, isNew); this.state = 'done'; bus.emit('bars', false); input.blocked = false; bus.emit('result', r);
   }
   /** L'anima esce dal corpo, che resta addormentato sotto il suo sole spento, e il re la chiude in una lanterna. */
   private *capture(b: Boss, isNew: boolean): Generator<number, void, void> {
@@ -274,6 +284,6 @@ export class GameScene extends Phaser.Scene {
     // la lanterna sale alla corona e accende la sua fiamma
     for (let i = 1; i <= 20; i++) { const e = smooth(i / 20), to = h.rig.at('halo'), p = lamp(); lk = lerp(1, 0.25, e); const q = { x: lerp(p.x, to.x, e), y: lerp(p.y, to.y, e) - Math.sin(e * 3.14) * 40 }; fx.gA.fillStyle(c, 0.6 * (1 - e) + 0.3).fillCircle(q.x, q.y, 14 * (1 - e) + 6); fx.burst(q.x, q.y, { n: 1, tex: 'glow', col: this.wd.sun, sp: [0, 20], s0: 0.9, life: [0.15, 0.3] }); yield 0.02; } lk = 0; const to = h.rig.at('halo'); fx.explode(to.x, to.y, 56, this.wd.sun); sfx('chime'); for (let i = 0; i < 12 && !this.skip; i++) yield 0.05; this.skip = false;
   }
-  heroDied() { if (this.boss && !this.mode) save.fails[this.world] = (save.fails[this.world] ?? 0) + 1; this.state = 'dead'; setHeat(0); this.slowmo = 0.45; save.tot.deaths++; persist(); duck(0.25); this.cutW = 0; this.cut = this.deathCut(); }
-  private *deathCut(): Generator<number, void, void> { yield 0.55; this.slowmo = 1; if (this.run) this.run.end(); else bus.emit('dead', this); }
+  heroDied() { if (this.boss) save.fails[this.world] = (save.fails[this.world] ?? 0) + 1; this.state = 'dead'; setHeat(0); this.slowmo = 0.45; save.tot.deaths++; persist(); duck(0.25); this.cutW = 0; this.cut = this.deathCut(); }
+  private *deathCut(): Generator<number, void, void> { yield 0.55; this.slowmo = 1; bus.emit('dead', this); }
 }

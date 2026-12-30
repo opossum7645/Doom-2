@@ -164,3 +164,24 @@ Ognuno si comporta come il suo tipo: la guardiana che si rimprovera di aver obbe
 
 ## Potenziamento
 Limite per statistica = 3 + anime prese, fino a 10. Non impedisce mai di arrivare al livello consigliato (servono in media (2 + 4n)/6 punti per statistica contro un limite di 3 + n), ma impedisce di riversare tutto in una sola statistica all'inizio. Ridistribuire rende esattamente le scintille spese, perché il prezzo dipende solo dal livello.
+
+# Versione 7.0: un solo filo
+Dove questa parte contraddice le precedenti, vale questa.
+
+## Principio
+Se due cose servono allo stesso scopo, ne resta una. Tolti: Arena, sfida con parola, allenamento, incarichi, favori, livelli del personaggio, limite legato alle anime, ridistribuzione. Restano mondi, custodi, poteri, potenziamenti, un dono attivo e le imprese.
+
+## Progressione
+Grado = mondi il cui primo livello è finito (da I a XII); ogni grado insegna una mossa. Potenziamenti: Vita, Disco, Poteri, Braci, sei punti ciascuno, prezzi 100, 170, 260, 370, 490, 630. Consigliati per il custode del mondo n: 1 + 2(n-1). Non si azzerano: le scintille si guadagnano rigiocando qualunque livello. I vecchi acquisti tornano in scintille.
+
+## Enigmi dei livelli
+Lanterne da accendere insieme, campane da ripetere, leve, bersagli, sigilli in ordine, specchi, sfere, stelle, fiamma da portare. Una riga dice sempre che cosa fare e a che punto sei. I colpi larghi (oltre 260 px) non valgono negli enigmi con un ordine.
+
+## Prove dei custodi
+Bastiana non ha velo: si colpisce quando ha lanciato lo scudo. Gli altri sono protetti finché non si supera la prova: gong, lastra incrinata, bombe rispedite, sigilli in ordine, nastri tagliati con lo Scatto, schegge, lanterne, ancora, luce, stella. Zenit le mescola, una per fase. Superata la prova il custode cade e resta scoperto.
+
+## Equilibrio
+Misurato con un giocatore automatico in Normale, ai potenziamenti consigliati: circa due tentativi a custode, il primo quasi sempre subito. Col solo colpo base, zero vittorie dal secondo in poi.
+
+## Schermate
+Ogni schermata mostra ciò che serve in quel momento: in pausa i potenziamenti e l'obiettivo; dopo una sconfitta il consiglio sul custode, Riprova, Potenziamenti e, se si è indietro, il livello da rigiocare. Il menu si riempie man mano che le voci servono.

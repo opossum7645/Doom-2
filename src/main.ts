@@ -12,7 +12,6 @@ import { dpr, Watch } from './core/quality';
 import { awake, guardWeb } from './core/web';
 import { GameScene } from './game/scene';
 import { CineScene } from './game/cinema';
-import { arenaWorld, fairPlay } from './game/arena';
 import { Hud } from './ui/hud';
 import { Screens } from './ui/screens';
 
@@ -34,7 +33,7 @@ async function boot() {
   const TS = 'title'; let cur: string | null = null; const scene = () => (cur ? (game.scene.getScene(cur) as GameScene) : null);
   const swap = (k: string, d?: object) => { input.blocked = false; input.reset(); rest(false); watch.reset(); setTimeout(() => { for (const s of ['game', TS, 'cine']) if (game.scene.isActive(s) || game.scene.isPaused(s)) game.scene.stop(s); cur = k; game.scene.start(k, d); }, 0); }; // mai a metà di un fotogramma
   const host = {
-    play(stage: number, resume = false, mode = '') { awake(true); fairPlay(false); const c = resume && save.current?.stage === stage ? save.current : null; swap('game', { stage, check: c?.check, frags: c?.frags, time: c?.time, st: c?.st, mode }); }, arena(seed: string) { awake(true); fairPlay(!!seed); swap('game', { stage: arenaWorld(seed) * 3 + 2, mode: 'arena', seed }); }, train(world: number) { awake(true); fairPlay(false); swap('game', { stage: world * 3 + 2, mode: 'arena', seed: '', train: true }); }, film(n: number) { swap('cine', { film: n }); }, title() { awake(false); fairPlay(false); swap(TS); playMusic(Math.floor(Math.min(35, save.unlocked) / 3), 'menu'); }, scene, pause(v: boolean) { const s = scene(); if (s) s.paused = v; rest(v); awake(!v); if (!v) { input.reset(); watch.reset(); } }, rest,
+    play(stage: number, resume = false) { awake(true); const c = resume && save.current?.stage === stage ? save.current : null; swap('game', { stage, check: c?.check, frags: c?.frags, time: c?.time, st: c?.st }); }, film(n: number) { swap('cine', { film: n }); }, title() { awake(false); swap(TS); playMusic(Math.floor(Math.min(35, save.unlocked) / 3), 'menu'); }, scene, pause(v: boolean) { const s = scene(); if (s) s.paused = v; rest(v); awake(!v); if (!v) { input.reset(); watch.reset(); } }, rest,
   };
   const hud = new Hud(ui, () => { if (scene()?.state === 'play') scr.pause(); }), scr: Screens = new Screens(ui, host, hud); scr.bindSettings(); hud.style();
   game.events.once('ready', () => { game.scene.add('game', GameScene, false); const t = new TitleScene(); (t as any).sys.settings.key = TS; game.scene.add(TS, t, false); const f = new CineScene(); (f as any).sys.settings.key = 'cine'; game.scene.add('cine', f, false); host.title(); scr.show('title'); avvio?.ok(); const b = document.getElementById('boot')!; setTimeout(() => { b.style.opacity = '0'; setTimeout(() => b.remove(), 500); }, 120); });

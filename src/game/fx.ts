@@ -2,7 +2,7 @@ import Phaser from 'phaser';
 import { clamp, easeOut, hex, lerp, mix as mixHex, pick, rand, TAU } from '../core/math';
 import { canvas, glow } from '../art/paint';
 import { ensureEffects, TIP } from '../art/effects';
-import { lean, parts } from '../core/quality';
+import { step, parts } from '../core/quality';
 import { save } from '../core/save';
 import type { GameScene } from './scene';
 
@@ -35,17 +35,21 @@ export function ensureFxAtlas(s: Phaser.Scene) {
   const v = canvas(256, 144), d = v.getContext('2d')!, g = d.createRadialGradient(128, 72, 50, 128, 72, 150); g.addColorStop(0, 'rgba(10,4,24,0)'); g.addColorStop(1, 'rgba(10,4,24,.62)'); d.fillStyle = g; d.fillRect(0, 0, 256, 144); s.textures.addCanvas('vign', v);
 }
 interface Timed { t: number; max: number; f: (a: G2, n: G2, k: number) => void }
+/** Le cifre dei danni si dipingono una volta sola: un testo nuovo a ogni colpo costava una tela intera da ricaricare. */
+function ensureDigits(s: Phaser.Scene) { if (s.textures.exists('cifre')) return; const t = s.textures.createCanvas('cifre', 480, 64)!, c = t.context; c.font = '900 44px "Alegreya Sans"'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round'; for (let i = 0; i < 10; i++) { const x = i * 48 + 24; c.strokeStyle = '#160d22'; c.lineWidth = 9; c.strokeText(String(i), x, 33); c.fillStyle = '#ffffff'; c.fillText(String(i), x, 33); t.add(i, 0, i * 48, 0, 48, 64); } t.refresh(); }
 export class Fx {
   pool: P[] = []; idx = 0; big: S[] = []; held: Phaser.GameObjects.Image[] = []; hi = 0; layN: Phaser.GameObjects.Container; layA: Phaser.GameObjects.Container; gA: G2; gN: G2; gB: G2; timed: Timed[] = []; shakeAmt = 0; flashA = 0; flashC = 0xffffff; get q() { return parts(); }
+  nums: { c: Phaser.GameObjects.Container; im: Phaser.GameObjects.Image[]; life: number; vy: number; k: number }[] = []; ni = 0;
   texts: { t: Phaser.GameObjects.Text; life: number; vy: number }[] = []; ti = 0; flashImg: Phaser.GameObjects.Rectangle; vign: Phaser.GameObjects.Image;
   constructor(public s: GameScene) {
-    ensureFxAtlas(s);
+    ensureFxAtlas(s); ensureDigits(s);
     this.gB = s.add.graphics().setDepth(18); this.layN = s.add.container(0, 0).setDepth(55); this.gN = s.add.graphics().setDepth(56);
     this.layA = s.add.container(0, 0).setDepth(60); this.gA = s.add.graphics().setDepth(61).setBlendMode(Phaser.BlendModes.ADD);
     const mk = (n: number, add: boolean) => { for (let i = 0; i < n; i++) { const im = s.add.image(0, 0, 'fx', 'dot').setVisible(false); if (add) im.setBlendMode(Phaser.BlendModes.ADD); (add ? this.layA : this.layN).add(im); this.pool.push({ im, on: false, add, x: 0, y: 0, vx: 0, vy: 0, g: 0, drag: 0, t: 0, life: 1, s0: 1, s1: 0, a: 1, vr: 0, stretch: false }); } };
     mk(Math.round(110 * this.q) + 20, false); mk(Math.round(240 * this.q) + 40, true);
     for (let i = 0; i < 46; i++) this.big.push({ im: s.add.image(0, 0, 'fx2', 'urto').setVisible(false), on: false, t: 0, o: { t: 1, r: 1 }, x: 0, y: 0 });
-    for (let i = 0; i < 14; i++) this.texts.push({ t: s.add.text(0, 0, '', { fontFamily: '"Alegreya Sans"', fontSize: '44px', fontStyle: '900', color: '#fff', stroke: '#160d22', strokeThickness: 9 }).setOrigin(0.5).setDepth(70).setVisible(false), life: 0, vy: 0 });
+    for (let i = 0; i < 14; i++) { const im = Array.from({ length: 5 }, () => s.add.image(0, 0, 'cifre', 0).setVisible(false)); this.nums.push({ c: s.add.container(0, 0, im).setDepth(70).setVisible(false), im, life: 0, vy: 0, k: 1 }); }
+    for (let i = 0; i < 5; i++) this.texts.push({ t: s.add.text(0, 0, '', { fontFamily: '"Alegreya Sans"', fontSize: '44px', fontStyle: '900', color: '#fff', stroke: '#160d22', strokeThickness: 9 }).setOrigin(0.5).setDepth(70).setVisible(false), life: 0, vy: 0 });
     this.vign = s.add.image(0, 0, 'vign').setOrigin(0).setDepth(89); this.flashImg = s.add.rectangle(0, 0, 10, 10, 0xffffff).setOrigin(0).setDepth(90).setAlpha(0);
   }
   private free(add: boolean) { const n = this.pool.length; for (let i = 0; i < n; i++) { const p = this.pool[(this.idx + i) % n]; if (!p.on && p.add === add) { this.idx = (this.idx + i + 1) % n; return p; } } return null; }
@@ -82,14 +86,15 @@ export class Fx {
     for (const q of this.big) if (q.on) this.stepBig(q, dt);
     for (let i = this.timed.length - 1; i >= 0; i--) { const t = this.timed[i]; t.t += dt; if (t.t >= t.max) this.timed.splice(i, 1); else t.f(this.gA, this.gN, t.t / t.max); }
     for (const t of this.texts) if (t.life > 0) { t.life -= raw; t.vy += 160 * raw; t.t.y += t.vy * raw; t.t.setAlpha(clamp(t.life * 3, 0, 1)); if (t.life <= 0) t.t.setVisible(false); }
+    for (const n of this.nums) if (n.life > 0) { n.life -= raw; n.vy += 160 * raw; n.c.y += n.vy * raw; const a = 0.7 - n.life; n.c.setAlpha(clamp(n.life * 3, 0, 1)).setScale(n.k * (a < 0.12 ? 1.6 - (a / 0.12) * 0.6 : 1)); if (n.life <= 0) n.c.setVisible(false); }
     this.shakeAmt = Math.max(0, this.shakeAmt - raw * (this.shakeAmt * 5 + 6)); const v = this.s.view;
     this.flashA = Math.max(0, this.flashA - raw * 3.4); this.flashImg.setPosition(v.x - 10, v.y - 10).setSize(v.w + 20, v.h + 20).setFillStyle(this.flashC, 1).setAlpha(this.flashA);
-    this.vign.setVisible(!lean()).setPosition(v.x - 4, v.y - 4).setDisplaySize(v.w + 8, v.h + 8);
+    this.vign.setVisible(step() === 0).setPosition(v.x - 4, v.y - 4).setDisplaySize(v.w + 8, v.h + 8);
   }
   begin() { for (const h of this.held) h.setVisible(false); this.hi = 0; this.gA.clear(); this.gN.clear(); this.gB.clear(); }
   shake(a: number) { if (save.settings.shake) this.shakeAmt = Math.min(26, Math.max(this.shakeAmt, a)); }
   flash(c: string, a = 0.5) { this.flashC = hex(c); this.flashA = Math.max(this.flashA, matchMedia('(prefers-reduced-motion: reduce)').matches ? a * 0.35 : a); }
-  text(x: number, y: number, s: string, col = '#fff', size = 1) { const t = this.texts[this.ti++ % this.texts.length]; t.life = 0.7; t.vy = -110; t.t.setText(s).setColor(col).setPosition(x + rand(-10, 10), y).setScale(0.42 * size).setVisible(true).setAlpha(1); this.s.tweens.add({ targets: t.t, scale: { from: 0.7 * size, to: 0.42 * size }, duration: 140, ease: 'Back.out' }); }
+  text(x: number, y: number, s: string, col = '#fff', size = 1) { if (/^\d{1,5}$/.test(s)) { const n = this.nums[this.ni++ % this.nums.length], L = s.length, c = hex(col); n.life = 0.7; n.vy = -110; n.k = 0.42 * size; n.im.forEach((im, i) => { im.setVisible(i < L); if (i < L) im.setFrame(+s[i]).setTint(c).setX((i - (L - 1) / 2) * 25); }); n.c.setPosition(x + rand(-10, 10), y).setVisible(true).setAlpha(1).setScale(n.k * 1.6); return; } const t = this.texts[this.ti++ % this.texts.length]; t.life = 0.7; t.vy = -110; t.t.setText(s).setColor(col).setPosition(x + rand(-10, 10), y).setScale(0.42 * size).setVisible(true).setAlpha(1); this.s.tweens.add({ targets: t.t, scale: { from: 0.7 * size, to: 0.42 * size }, duration: 140, ease: 'Back.out' }); }
   /* ── effetti composti ── */
   /** L'impatto va nella direzione del colpo: stella allungata, scoppio di colore, schegge in avanti. */
   hit(x: number, y: number, dir: number, col = '#ffd98a', big = false) {

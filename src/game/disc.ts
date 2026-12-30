@@ -61,7 +61,7 @@ export class Disc {
   }
   /** Il lancio: va, si ferma, torna. Colpire di nuovo lo richiama subito in mano. */
   throw() {
-    const h = this.h, f = h.facing, twin = has('gemelli'), g = h.boon('disco'); for (const d of twin ? [-1, 1] : [0]) this.fly.push({ x: h.x + f * 34, y: h.y - 50 + d * 16, vx: f * 980, t: 0, back: false, hit: new Set(), dy: d * 95, r: (has('ritorno') ? 27 : 20) * (g ? 1.7 : 1) });
+    const h = this.h, f = h.facing, twin = has('gemelli'); for (const d of twin ? [-1, 1] : [0]) this.fly.push({ x: h.x + f * 34, y: h.y - 50 + d * 16, vx: f * 980, t: 0, back: false, hit: new Set(), dy: d * 95, r: (has('ritorno') ? 27 : 20) });
     h.castT = 0.2; h.castPose = 'lance'; h.b.vx = -f * 130; h.s.fx.hit(h.x + f * 40, h.y - 50, f, h.skin.glow); h.s.fx.ring(h.x + f * 30, h.y - 50, 60, h.skin.hem, 0.22, 8); sfx('disco'); vibrate(14);
   }
   recall() { this.fly = []; }
@@ -70,8 +70,8 @@ export class Disc {
     if (!q.back) { q.vx *= Math.exp(-3.1 * dt); q.x += q.vx * dt; q.y += q.dy * dt * Math.max(0, 1 - q.t * 2.4); if (q.t > 0.44 || s.phys.solidAt(q.x + sign(q.vx) * q.r, q.y)) { q.back = true; q.hit.clear(); q.t = 0; } }
     else { const dx = h.x - q.x, dy = h.y - 50 - q.y, d = Math.hypot(dx, dy) || 1, v = 300 + q.t * 2600; q.x += (dx / d) * v * dt; q.y += (dy / d) * v * dt; if (d < 36 || q.t > 1.4) { this.fly.splice(this.fly.indexOf(q), 1); this.x = q.x; this.y = q.y; this.r = 18; sfx('presa'); s.fx.ring(h.x, h.y - 50, 44, h.skin.glow, 0.18, 6); return; } }
     if (Math.random() < 0.8) s.fx.burst(q.x, q.y, { n: 1, tex: 'glow', col: [h.skin.hem, h.skin.glow], sp: [0, 30], s0: q.r * 0.05, life: [0.12, 0.26], a: 0.6 }); const R = q.r + 9;
-    for (const t of s.targets()) { if (t.dead || q.hit.has(t) || Math.abs(t.x - q.x) > t.w / 2 + R || q.y < t.y - t.h - R || q.y > t.y + R) continue; q.hit.add(t); const dir = sign(q.back ? h.x - q.x : q.vx), was = t.dead, d = t.hurt((q.back ? 11 : 17) * tw * h.dmgMul * (h.boon('disco') ? 2 : 1), { dir, kb: q.back && has('ritorno') ? 460 : 120, up: q.back && has('ritorno') ? -160 : 0, src: 'dardo' }); if (d > 0) { s.fx.hit(t.x, clamp(q.y, t.y - t.h, t.y), dir, h.skin.glow); s.hitstop = Math.max(s.hitstop, 0.035); s.fx.shake(3); sfx('hit'); vibrate(8); if (!was && t.dead) h.stats.disc++; } else { q.back = true; q.t = 0; q.hit.add(t); } }
-    for (const p of s.shots) if (!p.hero && !p.o.hard && !p.o.big && !p.o.boom && Math.hypot(p.x - q.x, p.y - q.y) < R + 8) { p.kill(); h.gainCrown(0.01); } s.smash(q.x - R, q.y - R, R * 2, R * 2, h.strT > 0);
+    for (const t of s.targets()) { if (t.dead || q.hit.has(t) || Math.abs(t.x - q.x) > t.w / 2 + R || q.y < t.y - t.h - R || q.y > t.y + R) continue; q.hit.add(t); const dir = sign(q.back ? h.x - q.x : q.vx), was = t.dead, d = t.hurt((q.back ? 11 : 17) * tw * h.dmgMul, { dir, kb: q.back && has('ritorno') ? 460 : 120, up: q.back && has('ritorno') ? -160 : 0, src: 'dardo' }); if (d > 0) { s.fx.hit(t.x, clamp(q.y, t.y - t.h, t.y), dir, h.skin.glow); s.hitstop = Math.max(s.hitstop, 0.035); s.fx.shake(3); sfx('hit'); vibrate(8); if (!was && t.dead) h.stats.disc++; } else { q.back = true; q.t = 0; q.hit.add(t); } }
+    for (const p of s.shots) if (!p.hero && !p.o.hard && !p.o.big && !p.o.boom && Math.hypot(p.x - q.x, p.y - q.y) < R + 8) { p.kill(); h.gainCrown(0.01); } s.smash(q.x - R, q.y - R, R * 2, R * 2, h.strT > 0, sign(q.vx), true);
   }
   /** Scia di luce dedicata a ogni mossa, oltre a quella del Disco. */
   gesture(m: string) {

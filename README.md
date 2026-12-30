@@ -3,18 +3,14 @@
 Arcade platform 2D originale per telefono e computer. Phaser 3, TypeScript, HTML5/CSS, PWA, IndexedDB, Service Worker.
 Gioco originale: personaggi, nomi, mondi, livelli, grafica, musica ed effetti sono creati per questo gioco; tutto è disegnato e sintetizzato dal codice.
 
-## Novità della versione 6.1
-- **Anime, non prigionieri:** sconfitto un custode, Orvane ne estrae l'anima e la chiude in una lanterna; il corpo resta addormentato sotto il suo sole spento. Le Segrete diventano il **Reliquiario**.
-- **Storia:** Orvane è il re di Valdrava, scienziato e stregone. Il fuoco gli ha preso il volto; una cosa nascosta in un sole ha preso le anime del suo popolo. Prende quelle dei custodi per arrivarci, e ha dato la sua parola di renderle.
-- **Potenziamento rifatto:** una riga per statistica con valore attuale e successivo; il limite di ogni statistica parte da 3 e sale di uno per ogni anima presa; ridistribuire i punti è gratuito.
-- **Aspetto:** Orvane porta il cappuccio del re stregone; Bastiana combatte con un portello stagno rotondo, Tamburante con un maglio da tuono.
-
-- **Potenziamento:** sei statistiche da dieci punti, un solo livello e un solo prezzo. Ogni custode ha un livello consigliato, mostrato accanto al tuo.
-- **Allenamento:** cinque ondate brevi che danno scintille, proposte anche dalla schermata di sconfitta. Quel che guadagni resta anche se cadi.
-- **Difficoltà scelta all'inizio:** Facile, Normale, Difficile. Solo in Facile ogni sconfitta contro un custode aumenta i danni al tentativo dopo.
-- **Ritmo del colpo:** serie più svelta della 5.1, con una breve pausa dopo l'ultimo colpo.
-- **Effetti ridisegnati:** ogni colpo, potere ed esplosione ha forme proprie; nemici che si caricano, si schiacciano e si dissolvono.
-- **Schermate senza scorrimento:** menu e barre si adattano a ogni formato, dal telefono piccolo al monitor.
+## Novità della versione 7.0
+- **Un solo filo:** due livelli, un custode, un potere nuovo. Arena, allenamento, incarichi e livelli del personaggio non ci sono più: per guadagnare scintille si rigioca un livello.
+- **Gradi:** uno per mondo, ognuno insegna una mossa. Si leggono accanto alla vita e nei Potenziamenti.
+- **Potenziamenti:** quattro voci (Vita, Disco, Poteri, Braci), sei punti l'una, senza azzeramento. Si comprano anche dalla pausa e valgono subito.
+- **Enigmi:** ogni livello ha una prova da risolvere per aprire il cancello.
+- **Custodi:** dal secondo in poi un velo li protegge finché non si supera la loro prova, ogni volta diversa. Martellare il colpo base non basta.
+- **Poteri:** più forti e più rari. L'Egida rende intoccabili per sei secondi e poi esplode.
+- **Fluidità:** gli sfondi coperti non si disegnano, le cifre dei danni sono già pronte, niente filtri nelle barre, partenza leggera sui telefoni.
 
 ## Novità della quinta edizione
 - **Equilibrio:** il colpo base parte più debole e cresce col grado; i custodi crescono di mondo in mondo e seguono in parte i miglioramenti. Obiettivo: due o tre tentativi in media per custode, misurati con `tools/bosses.cjs`.
@@ -85,15 +81,15 @@ Il contenuto di `dist/` funziona su qualsiasi hosting statico HTTPS.
 | Poteri 1-4 | tasti colorati | 1-4 / U I O P | dorsali |
 
 ## Prove automatiche
-Con Playwright disponibile e `npx vite --port 5199` avviato: `node tools/levels.cjs 0,1`, `node tools/ambush.cjs 4 3`, `node tools/bosses.cjs 0,1`, `node tools/powers.cjs`, `node tools/buttons.cjs`. `tools/e2e.cjs` usa invece la build (`npx vite preview --port 5210`).
+Con Playwright disponibile e `npx vite --port 5199` avviato: `node tools/levels.cjs 0,1`, `node tools/ambush.cjs 4 3`, `node tools/bosses.cjs 0,1` (con `spam` prova a vincere col solo colpo base), `node tools/powers.cjs`, `node tools/buttons.cjs`. `tools/e2e.cjs` usa invece la build (`npx vite preview --port 5210`).
 
 `node tools/avvio.cjs` prova l'avvio del sito pubblicato in condizioni sfavorevoli (senza rete, telefoni meno recenti, archivio bloccato, file mancanti).
 
 `node tools/web.cjs` prova installazione guidata, trasferimento dei progressi, tasto Indietro e perdita della scheda grafica; `node tools/fluidita.cjs` confronta il costo di un fotogramma.
 
-`node tools/pagine.cjs 844x390` e `node tools/campo.cjs 844x390` controllano che menu e barre non siano tagliati o sovrapposti; `node tools/allenamento.cjs` e `node tools/economia.cjs` misurano le scintille; `node tools/salvataggi.cjs` prova i salvataggi delle versioni precedenti; `node tools/potenziamento.cjs` prova limite, prezzi e ridistribuzione.
+`node tools/pagine.cjs 844x390` e `node tools/campo.cjs 844x390` controllano che menu e barre non siano tagliati o sovrapposti; `node tools/economia.cjs` misura le scintille; `node tools/salvataggi.cjs` prova i salvataggi delle versioni precedenti; `node tools/potenziamento.cjs` prova limite, prezzi e ridistribuzione.
 
-`node tools/regno.cjs` prova dialoghi, cattura, Segrete, rivincita e Arena.
+`node tools/regno.cjs` prova dialoghi, cattura, Reliquiario, doni e secondo duello.
 
 ## Struttura
 `src/data` contenuti (mondi, moduli dei livelli, poteri, aspetti) · `src/sim` fisica e livelli, senza Phaser · `src/art` grafica disegnata su canvas · `src/game` scena, eroe, nemici, custodi, poteri, effetti · `src/ui` menu, HUD e tasti · `src/core` salvataggi, audio, input · `tools` prove automatiche (richiedono Playwright).

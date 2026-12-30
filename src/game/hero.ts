@@ -7,14 +7,14 @@ import { lvl, save } from '../core/save';
 import { bus } from '../core/bus';
 import { poor } from '../core/quality';
 import { SKINS } from '../data/skins';
-import { COMBO_WINDOW, comboOf, POWERS, powerById } from '../data/powers';
+import { COMBO_WINDOW, comboOf, embers, POWERS, powerById } from '../data/powers';
 import { makeBody, makeMove, HERO, stepHero, TILE, type MoveInput } from '../sim/physics';
 import { airborne, locomotion } from './anim';
 import { Cape } from './cape';
-import { castPower, castCombo, crownBurst, mark } from './powers';
+import { castPower, castCombo, crownBurst } from './powers';
 import type { Target } from './entities';
 import { Disc, MOVES } from './disc';
-import { has, trib, grade, study } from '../core/realm';
+import { has, trib, study } from '../core/realm';
 import type { Stats } from '../data/realm';
 import type { GameScene } from './scene';
 
@@ -24,41 +24,42 @@ const FOE_DMG = [0.6, 1, 1.35];
 export class Hero {
   b; m = makeMove(); rig: Rig; cape: Cape; alive = true; maxHp: number; hp: number; maxEn: number; en: number; crown = 0; t = 0; ph = 0;
   inv = 0; hurtT = 0; atk = 0; atkT = 0; atkBuf = 0; combo = 0; comboT = 0; rest = 0; atkHit = new Set<Target>(); charge = 0; plunge = false; castT = 0; castPose = ''; land = 0; flip = 0;
-  shieldT = 0; strT = 0; beamT = 0; totalT = 0; zipT = 0; zip = { x: 0, y: 0, tg: null as Target | null }; orbs: { a: number; hit: Map<Target, number> }[] = []; orbT = 0; cds: Record<string, number> = {}; lastCast = ''; lastCastT = 0; stealFree = 0;
-  safe = { x: 0, y: 0 }; script: { x: number } | null = null; pose = ''; wx = 0; skin; eyeCol: number; eyeT = 0; eyeTmp = 0; power = 1; hits = 0; god = false; markT = 0; perfT = 0; reflexT = 0; serie = 0; serieT = 0; serieMax = 0; serieGap = 0; disc: Disc; move = ''; nose = 0; stats: Stats = { hits: 0, time: 0, serie: 0, perf: 0, fin: 0, disc: 0, air: 0, cast: 0, judg: 0, repel: 0, kills: 0, stop: 0 }; boons: Record<string, number> = {}; saved = false; dashN = 0; dashHit = new Set<Target>(); hitN = 0; ghosts = 0;
+  shieldT = 0; shieldHit = 0; strT = 0; beamT = 0; totalT = 0; zipT = 0; zip = { x: 0, y: 0, tg: null as Target | null }; orbs: { a: number; hit: Map<Target, number> }[] = []; orbT = 0; cds: Record<string, number> = {}; lastCast = ''; lastCastT = 0; stealFree = 0;
+  safe = { x: 0, y: 0 }; script: { x: number } | null = null; pose = ''; wx = 0; skin; eyeCol: number; eyeT = 0; eyeTmp = 0; power = 1; hits = 0; god = false; perfT = 0; reflexT = 0; serie = 0; serieT = 0; serieMax = 0; serieGap = 0; disc: Disc; move = ''; nose = 0; stats: Stats = { hits: 0, time: 0, serie: 0, perf: 0, fin: 0, disc: 0, air: 0, cast: 0, judg: 0, repel: 0, kills: 0, stop: 0 }; saved = false; porta = false; dashN = 0; dashHit = new Set<Target>(); ghosts = 0;
   constructor(public s: GameScene, x: number, y: number) {
     this.b = makeBody(x, y, HERO.w, HERO.h); this.skin = SKINS.find((k) => k.id === save.skin) ?? SKINS[0];
     const def = heroDef(this.skin.id, POWERS.map((p) => (save.powers.includes(p.id) ? p.color : '')), '-' + save.powers.length); const cg = s.add.graphics().setDepth(39);
     this.cape = new Cape(cg, this.skin.cloth, this.skin.hem); this.rig = new Rig(s, def); this.rig.root.setDepth(40); this.rig.scale = 0.88; this.eyeCol = hex(this.skin.glow); this.rig.tintOnly('eye', this.eyeCol); this.rig.tintOnly('core', this.eyeCol);
-    this.maxHp = 100 + lvl('vita') * 12; this.hp = this.maxHp; this.maxEn = 4 + (lvl('energia') >> 2) + (has('freddo') ? 1 : 0); this.en = 2; this.power = 1; this.safe = { x, y }; this.disc = new Disc(this); this.power *= 1 + grade() * 0.03; if (has('assoluto')) this.power *= 1.2; this.study = study(s); this.m.extra = trib(5) ? 1 : 0;
+    this.maxHp = 100 + lvl('vita') * 20; this.hp = this.maxHp; this.maxEn = embers(lvl('braci')) + (has('freddo') ? 1 : 0); this.en = 2; this.power = 1; this.safe = { x, y }; this.disc = new Disc(this); if (has('assoluto')) this.power *= 1.2; this.study = study(s); this.m.extra = trib(5) ? 1 : 0;
   }
-  boon(id: string) { return this.boons[id] ?? 0; }
+  /** Un potenziamento comprato in pausa vale subito. */
+  refit() { const m = 100 + lvl('vita') * 20, e = embers(lvl('braci')) + (has('freddo') ? 1 : 0); if (m !== this.maxHp) { this.hp += Math.max(0, m - this.maxHp); this.maxHp = m; } this.maxEn = e; this.m.extra = trib(5) ? 1 : 0; bus.emit('refit', e); }
   discCol(): [number, number] { return this.strT > 0 ? [0xffb03a, 0xffe0a0] : this.reflexT > 0 ? [0xffffff, hex(this.skin.glow)] : [hex(this.skin.hem), hex(this.skin.glow)]; }
   get x() { return this.b.x; } get y() { return this.b.y; } get facing() { return this.m.facing; }
   lv(id: string) { return lvl('p-' + id); }
   box() { return { x: this.b.x - 13, y: this.b.y - 72, w: 26, h: 68 }; }
   touch(x: number, y: number, w: number, h: number) { const b = this.box(); return this.alive && b.x < x + w && b.x + b.w > x && b.y < y + h && b.y + b.h > y; }
-  /** Forza pesa sui colpi, Dominio sui poteri; tutto il resto vale per entrambi. */
-  get dmgMul() { return this.base * (1 + lvl('forza') * 0.06); }
-  get powMul() { return this.base * (1 + lvl('arte') * 0.06); }
-  private get base() { return this.power * this.study * (1 + this.boon('lama') * 0.2) * (this.strT > 0 ? 1.5 : 1) * (this.totalT > 0 ? 1.6 : 1); }
+  /** Il potenziamento Disco pesa sui colpi, Poteri sui poteri; tutto il resto vale per entrambi. */
+  get dmgMul() { return this.base * (1 + lvl('disco') * 0.1); }
+  get powMul() { return this.base * (1 + lvl('poteri') * 0.12); }
+  private get base() { return this.power * this.study * (this.strT > 0 ? 1.5 : 1) * (this.totalT > 0 ? 1.6 : 1); }
   /** Le braci si riaccendono da sole, piano (una ogni quattordici secondi); colpire fa molto prima. */
-  ember(v: number) { if (this.totalT > 0) return; const was = Math.floor(this.en); this.en = Math.min(this.maxEn, this.en + v * (1 + lvl('energia') * 0.06) * [1, 1.25, 1.5][trib(3)] * (1 + this.boon('energia') * 0.5) * (this.s.slowT > 0 && this.lv('ora') > 1 ? 2 : 1)); if (Math.floor(this.en) > was) { sfx('brace'); bus.emit('ember', Math.floor(this.en)); } }
+  ember(v: number) { if (this.totalT > 0) return; const was = Math.floor(this.en); this.en = Math.min(this.maxEn, this.en + v * (1 + lvl('braci') * 0.1) * [1, 1.25, 1.5][trib(3)] * (this.s.slowT > 0 && this.lv('ora') > 1 ? 2 : 1)); if (Math.floor(this.en) > was) { sfx('brace'); bus.emit('ember', Math.floor(this.en)); } }
   /** Solo in Facile: chi perde contro un custode torna un po' più forte. */
   study = 1;
   /** Quante braci costa un potere adesso: il secondo di una Congiunzione ne costa una in meno. */
   cost(id: string) { const c = powerById(id).cost; return this.totalT > 0 ? 0 : id === 'orbita' && this.orbs.length ? 0 : id === 'nastro' && this.hook() ? 0 : this.pairs(id) ? Math.max(0, c - 1) : c; }
   pairs(id: string) { return this.lastCastT > 0 && this.lastCast !== id && !!comboOf(this.lastCast, id); }
   private hook() { const R = 430 + (this.lv('nastro') > 0 ? 130 : 0); return this.s.hooks.some((k) => Math.hypot(k.x - this.x, k.y - (this.y - 44)) < R && (sign(k.x - this.x) === this.facing || Math.abs(k.x - this.x) < 60) && k.y < this.y); }
-  gainCrown(v: number) { if (this.totalT > 0) return; const was = this.crown; this.crown = clamp(this.crown + v * (1 + lvl('corona') * 0.08 + [0, 0.35, 0.7][trib(11)] + this.boon('corona') * 0.3), 0, 1); if (was < 1 && this.crown >= 1) { sfx('chime'); bus.emit('crown'); } }
-  dealt(d: number) { this.gainCrown(d / 620); this.serieT = 2.8; if (this.serieGap > 0) return; this.serieGap = 0.045; this.serie++; this.serieMax = this.stats.serie = Math.max(this.serieMax, this.serie); save.tot.serie = Math.max(save.tot.serie, this.serie); if (this.boon('fulmine') && ++this.hitN % (this.boon('fulmine') > 1 ? 6 : 10) === 0) { const t = this.s.nearest(this.x, this.y - 40, 420); if (t) this.s.lampo(t.x, 22 * this.powMul); } if (this.serie % 15 === 0) { this.gainCrown(0.07); save.sparks += 5; this.s.sparksGot += 5; sfx('serie'); bus.emit('serie', this.serie); } }
+  gainCrown(v: number) { if (this.totalT > 0) return; const was = this.crown; this.crown = clamp(this.crown + v * (1 + [0, 0.35, 0.7][trib(11)]), 0, 1); if (was < 1 && this.crown >= 1) { sfx('chime'); bus.emit('crown'); } }
+  dealt(d: number) { this.gainCrown(d / 620); this.serieT = 2.8; if (this.serieGap > 0) return; this.serieGap = 0.045; this.serie++; this.serieMax = this.stats.serie = Math.max(this.serieMax, this.serie); save.tot.serie = Math.max(save.tot.serie, this.serie); if (this.serie % 15 === 0) { this.gainCrown(0.07); save.sparks += 5; this.s.sparksGot += 5; sfx('serie'); bus.emit('serie', this.serie); } }
   /** Schivata perfetta: il colpo passa attraverso l'ombra, il mondo rallenta e il prossimo fendente pesa quasi il doppio. */
-  private perfect() { const s = this.s; this.perfT = 0.7; this.reflexT = 1.6; s.penT = trib(9) > 1 ? 1 : 0.5; this.stats.perf++; save.tot.perf++; this.inv = Math.max(this.inv, 0.45); this.gainCrown(0.1); this.ember(1); this.m.dodgeCd = Math.min(this.m.dodgeCd, 0.12); s.boss?.crackAdd(12); s.fx.ring(this.x, this.y - 44, 150, this.skin.glow, 0.4, 14); s.fx.burst(this.x, this.y - 44, { n: 18, tex: 'streak', col: [this.skin.glow, this.skin.hem], sp: [120, 420], s0: 0.7, stretch: true, life: [0.25, 0.5] }); s.fx.text(this.x, this.y - 112, 'perfetto', this.skin.glow, 1.25); sfx('penombra'); vibrate([12, 30, 12]); bus.emit('perfect'); }
+  private perfect() { const s = this.s; this.perfT = 0.7; this.reflexT = 1.6; s.penT = trib(9) > 1 ? 1 : 0.5; this.stats.perf++; save.tot.perf++; this.inv = Math.max(this.inv, 0.45); this.gainCrown(0.1); this.ember(1); this.m.dodgeCd = Math.min(this.m.dodgeCd, 0.12); s.fx.ring(this.x, this.y - 44, 150, this.skin.glow, 0.4, 14); s.fx.burst(this.x, this.y - 44, { n: 18, tex: 'streak', col: [this.skin.glow, this.skin.hem], sp: [120, 420], s0: 0.7, stretch: true, life: [0.25, 0.5] }); s.fx.text(this.x, this.y - 112, 'perfetto', this.skin.glow, 1.25); sfx('penombra'); vibrate([12, 30, 12]); bus.emit('perfect'); }
 
   hurt(dmg: number, dir: number, pit = false, soft = false): boolean {
     if (!pit && !soft && this.alive && this.s.state === 'play' && this.perfT <= 0 && this.m.dodge > HERO.dodgeT - (trib(9) ? 0.24 : 0.19)) this.perfect();
-    if (!this.alive || this.s.state !== 'play') return false; if (!pit && (this.inv > 0 || this.m.dodge > 0 || this.god)) return false;
-    dmg = Math.round(dmg * FOE_DMG[save.settings.diff] * (1 - lvl('difesa') * 0.03) * (this.totalT > 0 ? 0.5 : 1) * [1, 0.88, 0.78][trib(0)] * Math.max(0.4, 1 - this.boon('guscio') * 0.15)); if (!this.god) this.hp -= dmg; this.hits++; this.stats.hits++; this.disc.recall(); this.serie = 0; this.serieT = 0; this.reflexT = 0; this.inv = 1.05; this.hurtT = 0.26; this.atk = 0; this.charge = 0; this.beamT = 0; this.zipT = 0; this.plunge = false;
+    if (!this.alive || this.s.state !== 'play') return false; if (!pit && (this.inv > 0 || this.m.dodge > 0 || this.god)) return false; if (!pit && this.shieldT > 0) { this.shieldHit = 0.2; this.inv = 0.12; sfx('clang'); return false; }
+    dmg = Math.round(dmg * FOE_DMG[save.settings.diff] * (this.totalT > 0 ? 0.5 : 1) * [1, 0.88, 0.78][trib(0)]); if (!this.god) this.hp -= dmg; this.hits++; this.stats.hits++; this.disc.recall(); this.serie = 0; this.serieT = 0; this.reflexT = 0; this.inv = 1.05; this.hurtT = 0.26; this.atk = 0; this.charge = 0; this.beamT = 0; this.zipT = 0; this.plunge = false;
     if (!pit) { this.b.vx = dir * 330; this.b.vy = -270; } this.rig.flash = 0.09; this.s.hitstop = 0.07; this.s.fx.shake(9); this.s.fx.flash('#ff3355', 0.2); this.s.fx.hit(this.x, this.y - 44, dir, '#ff5f7a', true); this.s.fx.text(this.x, this.y - 104, '-' + dmg, '#ff8a9a'); sfx('hurt'); vibrate(45); bus.emit('hurt');
     if (this.hp <= 0 && trib(4) && !this.saved) { this.saved = true; this.hp = Math.round(this.maxHp * (trib(4) > 1 ? 0.5 : 0.2)); this.inv = 2; this.s.fx.explode(this.x, this.y - 44, 130, '#ff6a50'); this.s.fx.burst(this.x, this.y - 44, { n: 22, tex: 'paper', col: ['#fbf3e2', '#ff6a50'], add: false, sp: [140, 460], s0: 0.45, vr: 9, life: [0.6, 1.1] }); this.s.fx.text(this.x, this.y - 120, 'pagina di scorta', '#ff9d8a', 1.2); sfx('paper'); return true; }
     if (this.hp <= 0) { this.hp = 0; this.die(); } return true;
@@ -68,10 +69,10 @@ export class Hero {
 
   update(dt: number) {
     if (!this.alive) return; const s = this.s, b = this.b, play = s.state === 'play'; this.t += dt;
-    for (const k of ['inv', 'hurtT', 'castT', 'shieldT', 'strT', 'comboT', 'lastCastT', 'eyeT', 'land', 'stealFree', 'markT', 'perfT', 'reflexT', 'serieT', 'serieGap'] as const) this[k] = Math.max(0, this[k] - dt);
+    for (const k of ['inv', 'hurtT', 'castT', 'shieldT', 'strT', 'comboT', 'lastCastT', 'eyeT', 'land', 'stealFree', 'shieldHit', 'perfT', 'reflexT', 'serieT', 'serieGap'] as const) this[k] = Math.max(0, this[k] - dt);
     if (this.serieT <= 0) this.serie = 0;
-    this.nose = Math.max(0, this.nose - dt); if (this.rest > 0 && (this.rest -= dt) <= 0) this.ready(); const cdk = this.totalT > 0 ? 6 : 1 + this.boon('poteri') * 0.33; for (const k in this.cds) this.cds[k] = Math.max(0, this.cds[k] - dt * cdk);
-    if (this.totalT > 0) this.en = this.maxEn; else if (this.en < this.maxEn && play) { const was = Math.floor(this.en); this.en = Math.min(this.maxEn, this.en + dt * (this.en < 1 ? 0.14 : 0.07) * (1 + lvl('energia') * 0.06)); if (Math.floor(this.en) > was) { sfx('brace'); bus.emit('ember', Math.floor(this.en)); } }
+    this.nose = Math.max(0, this.nose - dt); if (this.rest > 0 && (this.rest -= dt) <= 0) this.ready(); const cdk = this.totalT > 0 ? 6 : 1; for (const k in this.cds) this.cds[k] = Math.max(0, this.cds[k] - dt * cdk);
+    if (this.totalT > 0) this.en = this.maxEn; else if (this.en < this.maxEn && play) { const was = Math.floor(this.en); this.en = Math.min(this.maxEn, this.en + dt * (this.en < 1 ? 0.14 : 0.07) * (1 + lvl('braci') * 0.1)); if (Math.floor(this.en) > was) { sfx('brace'); bus.emit('ember', Math.floor(this.en)); } }
     if (this.totalT > 0) { this.totalT -= dt; if (this.lv('totale') > 1) this.hp = Math.min(this.maxHp, this.hp + dt * 5); if (Math.random() < 0.5) s.fx.burst(this.x, this.y - 45, { n: 1, tex: 'streak', col: POWERS[(Math.random() * 11) | 0].color, r: 34, ang: -1.57, spread: 0.3, sp: [120, 320], s0: 0.6, stretch: true }); if (this.totalT <= 0) this.eyeT = 0; }
     const stun = this.hurtT > 0;
     const i: MoveInput = { x: 0, jump: false, jumpHeld: false, dodge: false, down: false };
@@ -90,7 +91,7 @@ export class Hero {
       if (this.plunge) { b.vy = 1120; b.vx *= 0.9; }
     }
     if (this.m.jumped) { sfx(this.m.jumped === 1 ? 'jump' : 'jump2'); if (this.m.jumped === 1) this.nose = 0.17; if (this.m.jumped === 3 && trib(5) > 1) s.area(b.x, b.y + 20, 90, 14 * this.powMul, true); this.squashIn(1.16); if (s.tutorial) bus.emit('did', this.m.jumped === 1 ? 'jump' : 'double'); if (this.m.jumped === 1) s.fx.dust(b.x, b.y, 6); else { this.flip = 1; s.fx.ring(b.x, b.y - 12, 44, this.skin.hem, 0.28, 7); s.fx.burst(b.x, b.y - 8, { n: 10, col: [this.skin.hem, this.skin.glow], ang: 1.57, spread: 1.3, sp: [120, 380], s0: 0.42 }); } }
-    if (this.m.dodged) { sfx('dodge'); s.fx.dust(b.x, b.y, 6, -this.facing); this.disc.recall(); this.dashHit.clear(); this.ghosts = 0; this.squashIn(0.84); if (has('scatto2') && ++this.dashN % 2) this.m.dodgeCd = 0.06 + HERO.dodgeT; else if (this.boon('fretta')) this.m.dodgeCd *= 0.55; if (s.tutorial) bus.emit('did', 'dodge'); }
+    if (this.m.dodged) { sfx('dodge'); s.fx.dust(b.x, b.y, 6, -this.facing); this.disc.recall(); this.dashHit.clear(); this.ghosts = 0; this.squashIn(0.84); if (has('scatto2') && ++this.dashN % 2) this.m.dodgeCd = 0.06 + HERO.dodgeT; if (s.tutorial) bus.emit('did', 'dodge'); }
     if (this.m.dodgeCd < -0.5) this.dashN = 0;
     if (this.m.dodge > 0) { const u = 1 - this.m.dodge / HERO.dodgeT; if (u * 4 > this.ghosts) { this.ghosts++; this.afterimage(); } s.fx.burst(b.x - this.facing * 12, b.y - rand(14, 78), { n: 1, tex: 'streak', col: [this.skin.hem, this.skin.glow], ang: this.facing > 0 ? 3.14 : 0, spread: 0.1, sp: [60, 260], s0: 0.8, s1: 0.1, life: [0.14, 0.26], stretch: true }); this.inv = Math.max(this.inv, 0.06); if (trib(6)) for (const t of s.targets()) if (!t.dead && !this.dashHit.has(t) && Math.abs(t.x - b.x) < t.w / 2 + 34 && b.y > t.y - t.h && b.y - 80 < t.y) { this.dashHit.add(t); t.hurt([0, 10, 20][trib(6)] * this.powMul, { dir: this.facing, kb: 60, src: 'potere', pierce: true }); s.fx.hit(t.x, b.y - 44, this.facing, '#ffe9b0'); sfx('hit'); } }
     if (b.grounded && !g0) { if (this.plunge) this.plungeLand(); else if (this.m.landed > 300) { this.land = 0.12; sfx('land'); s.fx.dust(b.x, b.y, this.m.landed > 700 ? 9 : 4); } this.flip = 0; }
@@ -137,8 +138,8 @@ export class Hero {
     const M = MOVES[this.move]; if (this.m.dodge > 0 && this.move !== 'reciso') this.m.dodge = 0; if (b.grounded && M.lunge) b.vx = this.facing * M.lunge * (gap > 70 && gap < 200 ? 1.9 : gap < 30 ? 0.35 : 1); else if (!b.grounded && this.move !== 'alba') b.vy = Math.min(b.vy, this.move === 'picchiata' ? -60 : 20);
     sfx({ uno: 'gesto1', due: 'gesto2', tre: 'gesto3', aria: 'gesto2', reciso: 'gesto3' }[this.move] ?? 'swing3'); this.disc.gesture(this.move); if (this.s.tutorial) bus.emit('did', 'attack');
   }
-  /** Un nemico è caduto: doni delle anime e favori dell'Arena. */
-  slain(x: number, y: number) { const v = [0, 2, 4][trib(7)] + this.boon('sangue') * 3; if (v && this.alive) { this.hp = Math.min(this.maxHp, this.hp + v); } if (this.boon('scoppio')) { const s = this.s; s.later(0.06, () => { s.fx.explode(x, y, 90, this.skin.hem); s.area(x, y, 100, 14 * this.power, true); }); } }
+  /** Un nemico è caduto: il dono di Dama Falena restituisce un po' di vita. */
+  slain() { const v = [0, 2, 4][trib(7)]; if (v && this.alive) this.hp = Math.min(this.maxHp, this.hp + v); }
   /** Vero se è l'ultimo colpo della serie: prima del Sole Nero lo è il terzo. */
   get closing() { return this.move === 'sole' || this.move === 'picchiata' || (this.move === 'tre' && !has('sole')); }
   /** L'ombra ripete il colpo finale, un attimo dopo e a metà forza. */
@@ -153,9 +154,9 @@ export class Hero {
     for (const t of s.targets()) {
       if (t.dead || this.atkHit.has(t) || t.x + t.w / 2 < x0 || t.x - t.w / 2 > x0 + W || t.y < y0 || t.y - t.h > y0 + H) continue; this.atkHit.add(t);
       const rx = this.reflexT > 0, d = t.hurt((M.dmg + (this.move === 'tre' && end ? 7 : 0)) * this.dmgMul * (rx ? 1.8 : 1) * (end ? [1, 1.3, 1.6][trib(2)] : 1), { dir: this.move === 'aria' ? sign(t.x - this.x) || this.facing : this.facing, kb: end && this.move === 'tre' ? 400 : M.kb, up: M.up, src: 'mischia', big }); const hx = clamp(this.x + this.facing * 58, t.x - t.w / 2, t.x + t.w / 2), hy = clamp(this.y - 48, t.y - t.h + 8, t.y - 8);
-      if (d > 0) { if (rx) { this.reflexT = 0; s.boss && t.isBoss && s.boss.crackAdd(8); s.fx.impact(hx, hy, this.skin.glow, 0.1); sfx('riflesso'); s.hitstop = 0.11; } if (t.dead) { if (end) this.stats.fin++; if (air) this.stats.air++; } if (end) mark(s, this, t); s.fx.hit(hx, hy, this.facing, this.skin.glow, big || rx); s.hitstop = Math.max(s.hitstop, M.stop); s.fx.shake(big ? 7 : 3); sfx(big ? 'crit' : ['colpo1', 'colpo2', 'colpo3'][(this.atk - 1) % 3]); vibrate(big ? 22 : 9); if (this.lit) this.ember(0.04); else { this.lit = true; this.ember(end ? (this.move === 'tre' ? 0.6 : 0.48) : { tre: 0.18, alba: 0.22, reciso: 0.28 }[this.move] ?? 0.14); } if (air) { this.b.vy = Math.min(this.b.vy, this.move === 'alba' ? -520 : -170); this.m.airDodge = true; } if (this.totalT > 0) s.sunStrike(t.x, t.y); } else { this.b.vx = -this.facing * 260; }
+      if (d > 0) { if (rx) { this.reflexT = 0; s.fx.impact(hx, hy, this.skin.glow, 0.1); sfx('riflesso'); s.hitstop = 0.11; } if (t.dead) { if (end) this.stats.fin++; if (air) this.stats.air++; } s.fx.hit(hx, hy, this.facing, this.skin.glow, big || rx); s.hitstop = Math.max(s.hitstop, M.stop); s.fx.shake(big ? 7 : 3); sfx(big ? 'crit' : ['colpo1', 'colpo2', 'colpo3'][(this.atk - 1) % 3]); vibrate(big ? 22 : 9); if (this.lit) this.ember(0.04); else { this.lit = true; this.ember(end ? (this.move === 'tre' ? 0.6 : 0.48) : { tre: 0.18, alba: 0.22, reciso: 0.28 }[this.move] ?? 0.14); } if (air) { this.b.vy = Math.min(this.b.vy, this.move === 'alba' ? -520 : -170); this.m.airDodge = true; } if (this.totalT > 0) s.sunStrike(t.x, t.y); } else { this.b.vx = -this.facing * 260; }
     }
-    for (const p of s.shots) if (!p.hero && !p.o.hard && !p.o.big && p.x > x0 && p.x < x0 + W && p.y > y0 && p.y < y0 + H) { if (p.o.boom) { p.vx = this.facing * 620; p.vy = -120; p.o = { ...p.o, hero: true, dmg: 24 * this.power }; p.hit.clear(); sfx('clang'); } else { p.kill(); sfx('hit'); this.gainCrown(0.01); } }
+    for (const p of s.shots) if (!p.hero && !p.o.hard && !p.o.big && p.x > x0 && p.x < x0 + W && p.y > y0 && p.y < y0 + H) { if (p.o.rip) continue; if (p.o.boom) { p.vx = this.facing * 620; p.vy = -120; p.o = { ...p.o, hero: true, dmg: 24 * this.power }; p.hit.clear(); sfx('clang'); } else { p.kill(); sfx('hit'); this.gainCrown(0.01); } }
     s.smash(x0, y0, W, H, this.strT > 0);
   }
   private plungeLand() { this.plunge = false; const s = this.s; s.fx.dust(this.x, this.y, 12); s.fx.ring(this.x, this.y - 6, 96, this.skin.hem, 0.3); s.fx.shake(7); sfx('slam'); s.area(this.x, this.y - 20, 92, 16 * this.dmgMul, true, true); if (s.targets().some((t) => !t.dead && Math.hypot(t.x - this.x, t.y - this.y) < 92 + t.w / 2)) this.ember(0.25); this.land = 0.16; this.b.vy = 0; if (has('cratere')) for (const d of [-1, 1]) s.addZone(s.zone(this.x + d * 50, this.y, { style: 'onda', vx: d * 460, life: 0.6, w: 46, h: 56, dmg: 13 * this.dmgMul, hero: true, col: this.skin.hem })); s.smash(this.x - 60, this.y - 30, 120, 50, false); }
@@ -176,11 +177,13 @@ export class Hero {
   private effects(dt: number) {
     const s = this.s, g = s.fx.gA, cx = this.x, cy = this.y - 42;
     if (this.shieldT > 0) {
+      this.porta = true;
       const k = Math.min(1, this.shieldT * 3), R = 76, pu = Math.sin(this.t * 7) * 2, f = this.facing; s.fx.put('cupola', cx, cy, '#ff8a5c', R + 8 + pu, { a: 0.8 * k, rot: this.t * 0.25 }); s.fx.put('falce', cx, cy, '#ff9a5c', R + 5 + pu, { a: 0.4 * k, rot: this.t * 2.4 });
       // la porta: un arco con doghe di luce davanti al re
       const X = cx + f * 46, P = (o: number, y: number) => ({ x: X + o * f, y: cy + y }); s.fx.gN.fillStyle(0x7a2a2c, 0.62 * k).fillPoints([P(-14, 46), P(-14, -30), P(-6, -50), P(6, -56), P(18, -50), P(24, -30), P(24, 46)] as never, true); s.fx.gN.lineStyle(7, 0x160d22, 0.9 * k).strokePoints([P(-14, 46), P(-14, -30), P(-6, -50), P(6, -56), P(18, -50), P(24, -30), P(24, 46)] as never, true); s.fx.gN.lineStyle(3.4, 0xffb27a, k).strokePoints([P(-14, 46), P(-14, -30), P(-6, -50), P(6, -56), P(18, -50), P(24, -30), P(24, 46)] as never, true); g.lineStyle(2, 0xffc090, 0.7 * k); for (const o of [-1, 12]) g.lineBetween(P(o, 46).x, P(o, 46).y, P(o, -46).x, P(o, -46).y); for (const y of [-18, 18]) g.lineBetween(P(-14, y).x, P(0, y).y, P(24, y).x, P(0, y).y);
-      for (const t of s.targets()) if (!t.dead && Math.hypot(t.x - cx, t.y - t.h / 2 - cy) < R + t.w * 0.4) { if (!this.atkHit.has(t) || Math.random() < dt * 3) { this.atkHit.add(t); t.hurt(6 * this.power, { dir: sign(t.x - cx), kb: 520, up: -160, src: 'potere', pierce: true }); s.fx.hit(cx + sign(t.x - cx) * R, cy, sign(t.x - cx), '#ff8a5c'); } }
+      for (const t of s.targets()) if (!t.dead && Math.hypot(t.x - cx, t.y - t.h / 2 - cy) < R + t.w * 0.4) { if (!this.atkHit.has(t) || Math.random() < dt * 3) { this.atkHit.add(t); t.hurt(9 * this.powMul, { dir: sign(t.x - cx), kb: 520, up: -160, src: 'potere', pierce: true }); s.fx.hit(cx + sign(t.x - cx) * R, cy, sign(t.x - cx), '#ff8a5c'); } }
     }
+    if (this.porta && this.shieldT <= 0) { this.porta = false; if (s.state === 'play') { const D = 38 * this.powMul; s.fx.explode(cx, cy, 170, '#ff8a5c'); s.fx.ring(cx, cy, 240, '#ffd0a8', 0.4, 16); s.fx.shake(12); s.area(cx, cy, 180, D, true, true); s.smash(cx - 150, cy - 120, 300, 170, true); sfx('boom'); vibrate(30); } }
     if (this.orbs.length) {
       this.orbT -= dt; const n = this.orbs.length, dead = this.orbT <= 0; this.orbs.forEach((o, i) => { o.a += dt * 4.4; const R = 74 + Math.sin(this.t * 3 + i) * 6, x = cx + Math.cos(o.a) * R, y = cy + Math.sin(o.a) * R * 0.62; const back = Math.sin(o.a) < 0; s.fx.put('moon', x, y, '#ffffff', back ? 15 : 19, { add: false, low: back, rot: o.a * 0.6 }); if (Math.random() < 0.5) s.fx.burst(x, y, { n: 1, tex: 'dot', col: ['#ffe9b0', '#ff9a6a'], sp: [0, 14], s0: 0.34, life: [0.24, 0.4], a: 0.8 }); for (const t of s.targets()) { if (t.dead || Math.abs(t.x - x) > t.w / 2 + 15 || y < t.y - t.h - 15 || y > t.y + 15) continue; if ((o.hit.get(t) ?? 0) < this.t) { o.hit.set(t, this.t + 0.5); if (t.hurt(9 * this.powMul, { dir: sign(t.x - cx), kb: 90, src: 'potere', pierce: true }) > 0) { s.fx.hit(x, y, sign(t.x - cx), '#ffe9b0'); sfx('hit'); } } } for (const p of s.shots) if (!p.hero && !p.o.hard && !p.o.big && Math.hypot(p.x - x, p.y - y) < 24) p.kill(); }); s.fx.put('urto', cx, cy, '#ffe9b0', 82, { sy: 0.62, a: 0.28, low: true }); if (dead) this.orbs = []; void n;
     }
