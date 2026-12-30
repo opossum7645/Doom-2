@@ -5,14 +5,14 @@ export interface StageRec { time: number; frags: boolean[]; rank: number }
 export interface Save {
   v: 1; unlocked: number; stages: Record<number, StageRec>; powers: string[]; loadout: (string | null)[]; ups: Record<string, number>;
   sparks: number; skin: string; skins: string[]; settings: Settings; current: { stage: number; check: number; frags: boolean[]; time: number; st?: Partial<Stats> } | null; seenIntro: boolean; cine: number[]; tips: string[]; combos: string[];
-  fails: number[]; rev: number; grade0: number; trial: string; tribs: (number | null)[]; talks: number[]; rematch: boolean[]; edicts: Record<number, boolean[]>; feats: string[]; news: string[]; arena: { best: number; score: number; day: string; dayBest: number; runs: number };
+  fails: number[]; rev: number; chosen: boolean; grade0: number; trial: string; tribs: (number | null)[]; talks: number[]; rematch: boolean[]; edicts: Record<number, boolean[]>; feats: string[]; news: string[]; arena: { best: number; score: number; day: string; dayBest: number; runs: number };
   tot: { kills: number; deaths: number; time: number; serie: number; perf: number; judg: number }; stamp: number;
 }
 export const fresh = (): Save => ({
   v: 1, unlocked: 0, stages: {}, powers: [], loadout: [null, null, null, null], ups: {}, sparks: 0, skin: 'eclisse', skins: ['eclisse'],
   settings: { music: 0.6, sfx: 0.8, shake: true, vibra: true, quality: 'auto', size: 1, opacity: 0.85, mirror: false, diff: 1, hints: true, auto: false },
   current: null, seenIntro: false, cine: [], tips: [], combos: [],
-  fails: [], rev: 5, grade0: 0, trial: '', tribs: [null, null, null], talks: Array(12).fill(0), rematch: Array(12).fill(false), edicts: {}, feats: [], news: [], arena: { best: 0, score: 0, day: '', dayBest: 0, runs: 0 },
+  fails: [], rev: 6, chosen: false, grade0: 0, trial: '', tribs: [null, null, null], talks: Array(12).fill(0), rematch: Array(12).fill(false), edicts: {}, feats: [], news: [], arena: { best: 0, score: 0, day: '', dayBest: 0, runs: 0 },
   tot: { kills: 0, deaths: 0, time: 0, serie: 0, perf: 0, judg: 0 }, stamp: 0,
 });
 export let save: Save = fresh();
@@ -24,7 +24,7 @@ const open = () => new Promise<IDBDatabase>((ok, no) => {
   setTimeout(() => no(new Error('attesa')), 2500);
 });
 /** Porta un salvataggio di qualunque versione a quella di oggi. */
-function adopt(d: any) { const f = fresh(); save = { ...f, ...d, settings: { ...f.settings, ...d.settings }, tot: { ...f.tot, ...d.tot }, arena: { ...f.arena, ...d.arena } }; if (d.grade0 === undefined) legacy(d); if ((d.rev ?? 0) < 5) { save.rev = 5; if (save.settings.quality === 'alta') save.settings.quality = 'auto'; } if (d.seenIntro && !d.cine) save.cine = [0]; }
+function adopt(d: any) { const f = fresh(); save = { ...f, ...d, settings: { ...f.settings, ...d.settings }, tot: { ...f.tot, ...d.tot }, arena: { ...f.arena, ...d.arena } }; if (d.grade0 === undefined) legacy(d); if ((d.rev ?? 0) < 5 && save.settings.quality === 'alta') save.settings.quality = 'auto'; if ((d.rev ?? 0) < 6) stats6(d); if (d.seenIntro && !d.cine) save.cine = [0]; }
 export async function loadSave() {
   let d: any = null;
   try { db = await open(); d = await new Promise((ok, no) => { const q = db!.transaction(ST).objectStore(ST).get(KEY); q.onsuccess = () => ok(q.result); q.onerror = () => no(q.error); setTimeout(() => no(new Error('attesa')), 2500); }); storage = 'IndexedDB'; } catch { db = null; }
@@ -34,6 +34,8 @@ export async function loadSave() {
   if (d && d.v === 1) adopt(d);
   ready = true;
 }
+/** Fino alla quinta edizione c'erano quattro miglioramenti da quattro livelli: valgono lo stesso, su sei statistiche da dieci. */
+function stats6(d: any) { const o = d.ups ?? {}, k = (v: number) => Math.min(10, Math.round((v ?? 0) * 2.5)); save.ups = { ...o, vita: k(o.vita), forza: k(o.forza), arte: k(o.forza), energia: k(o.energia), corona: k(o.corona), difesa: 0 }; save.rev = 6; save.chosen = Object.keys(save.stages).length > 0; }
 /** Le versioni precedenti misuravano il grado in esperienza: chi lo aveva conserva le mosse già imparate. */
 function legacy(d: any) { const need = (g: number) => Math.round(110 * (g - 1) * (1 + (g - 1) * 0.21)); let g = 1; while (g < 16 && (d.xp ?? 0) >= need(g + 1)) g++; save.grade0 = Math.min(12, Math.ceil((g - 1) * 0.8)); save.news = (save.news ?? []).filter((n) => n[0] !== 'g'); delete (save as any).xp; if (d.tribs === undefined && d.powers?.length) save.tribs[0] = 0; }
 let timer = 0;
@@ -48,7 +50,7 @@ addEventListener('pagehide', () => write());
 document.addEventListener('visibilitychange', () => { if (document.hidden) write(); });
 /** Nelle sfide con una parola tutti hanno la stessa forza: contano solo le mani. */
 export const rules = { fair: false };
-export const lvl = (id: string) => (rules.fair ? (id.startsWith('p-') ? 1 : 2) : save.ups[id] ?? 0);
+export const lvl = (id: string) => (rules.fair ? (id.startsWith('p-') ? 1 : 4) : save.ups[id] ?? 0);
 export const totalFrags = () => Object.values(save.stages).reduce((s, r) => s + r.frags.filter(Boolean).length, 0);
 /** Codice da copiare su un altro dispositivo, o dal browser all'app installata: su iPhone i due hanno archivi separati. */
 export const exportCode = () => 'SOLI5.' + btoa(unescape(encodeURIComponent(JSON.stringify(save)))).replace(/=+$/, '');

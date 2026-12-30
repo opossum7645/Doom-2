@@ -9,7 +9,7 @@ interface Live { d: Bone; img?: Phaser.GameObjects.Image; r: number; x: number; 
 /** Scheletro 2D: cinematica diretta calcolata a mano, pezzi disegnati come immagini in un solo container. */
 export class Rig {
   root: Phaser.GameObjects.Container; bones = new Map<string, Live>(); list: Live[] = [];
-  images: Phaser.GameObjects.Image[] = []; tints = new Map<Phaser.GameObjects.Image, number>(); flash = 0; k = 16; scale = 1; facing = 1; squash = 1;
+  images: Phaser.GameObjects.Image[] = []; tints = new Map<Phaser.GameObjects.Image, number>(); flash = 0; private flashed = 0; soft = false; k = 16; scale = 1; facing = 1; squash = 1;
   constructor(public scene: Phaser.Scene, public def: RigDef) {
     ensureRig(scene, def);
     this.root = scene.add.container(0, 0);
@@ -45,7 +45,7 @@ export class Rig {
       else { l.wx = lx; l.wy = ly; l.wr = l.r; l.ws = l.s; }
       if (l.img) { const S = 1 / this.def.parts[l.d.part!].s; l.img.setPosition(l.wx, l.wy).setRotation(l.wr).setScale(S * l.ws * l.sx, S * l.ws); }
     }
-    if (this.flash > 0) { this.flash -= dt; for (const i of this.images) i.setTintFill(0xffffff); if (this.flash <= 0) for (const i of this.images) { const t = this.tints.get(i); i.clearTint(); if (t !== undefined) i.setTint(t); } }
+    if (this.flash > 0) { this.flash -= dt; if (this.flashed++ < 1 && !this.soft) for (const i of this.images) i.setTintFill(0xfff0d0); else for (const i of this.images) i.setTint(0xff9a86); if (this.flash <= 0) { this.flashed = 0; for (const i of this.images) { const t = this.tints.get(i); i.clearTint(); if (t !== undefined) i.setTint(t); } } }
   }
   /** Posizione mondo di un osso (con scostamento locale). */
   at(n: string, ox = 0, oy = 0): { x: number; y: number; r: number } {

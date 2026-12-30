@@ -128,3 +128,24 @@ Frasi brevi, niente sentenze. Bastiana è ligia, Tamburante gioviale, Orogante v
 
 ## Fluidità
 Quattro gradini di qualità; in automatico il gioco misura cento fotogrammi alla volta e scende se serve, senza insistere se scendere non aiuta. Dietro i menu a tutto schermo e in pausa il motore si ferma.
+
+# Sesta edizione
+Dove questa parte contraddice le precedenti, vale questa.
+
+## Colpo
+Tempi a metà fra la 5.0 e la 5.1. Dopo il colpo che chiude la serie c'è una pausa di 0,26 secondi: si può scattare o saltare, non colpire. Dà un respiro leggibile e chiude la finestra del martellamento.
+
+## Potenziamento
+Sei statistiche (Vita, Forza, Dominio, Difesa, Braci, Corona), dieci punti ciascuna. Livello = 1 + punti spesi, fino a 61. Il prezzo dipende solo dal livello ed è uguale per tutte: 45 scintille il primo, circa 6,5 in più a ogni livello. Livello consigliato per il custode del mondo n: 3 + 4(n-1). Lo stesso confronto appare nella mappa, nel Potenziamento, alla sconfitta e alla fine dell'Allenamento.
+
+## Allenamento
+Cinque ondate del mondo scelto, circa quaranta secondi, due o tre livelli di guadagno. Le scintille restano anche cadendo. Alla sconfitta il pulsante in evidenza è quello utile: Potenziati se bastano le scintille, Allenati se si è sotto il livello, Riprova altrimenti.
+
+## Difficoltà
+Si sceglie prima di cominciare e si cambia quando si vuole. Facile: nemici più leggeri e +8% di danni a ogni sconfitta contro lo stesso custode, fino al 64%. Normale e Difficile: nessun aiuto, conta il livello. Sostituisce lo Studio della quinta edizione.
+
+## Effetti
+Un atlante di forme disegnate (falce, filo, urto, corona, lampo, scoppio, cupola, spirale, nube, crepa, quadrante). Ogni potere ha la sua forma, così si riconosce senza leggerne il nome. Contorno d'inchiostro sotto, colore in mezzo, luce solo al centro. Il lampo bianco del colpo dura un fotogramma.
+
+## Schermate
+Le misure dei menu sono in una unità propria e la pagina si riduce finché tutto entra: niente scorrimento, le liste lunghe hanno pagine. `tools/pagine.cjs` e `tools/campo.cjs` falliscono se qualcosa esce, si taglia o si sovrappone.

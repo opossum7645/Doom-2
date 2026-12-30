@@ -11,14 +11,14 @@ import type { Hero } from './hero';
  */
 export interface Move { dur: number; a0: number; a1: number; next: number; dmg: number; w: number; h: number; ox: number; oy: number; kb: number; up: number; stop: number; lunge: number; big?: boolean }
 export const MOVES: Record<string, Move> = {
-  uno: { dur: 0.32, a0: 0.045, a1: 0.16, next: 0.21, dmg: 8, w: 112, h: 92, ox: 44, oy: -44, kb: 130, up: 0, stop: 0.045, lunge: 190 },
-  due: { dur: 0.33, a0: 0.045, a1: 0.16, next: 0.22, dmg: 8, w: 116, h: 112, ox: 46, oy: -54, kb: 130, up: -90, stop: 0.045, lunge: 200 },
-  tre: { dur: 0.4, a0: 0.07, a1: 0.22, next: 0.28, dmg: 11, w: 160, h: 74, ox: 72, oy: -40, kb: 210, up: 0, stop: 0.055, lunge: 240 },
-  sole: { dur: 0.62, a0: 0.25, a1: 0.38, next: 0.5, dmg: 24, w: 176, h: 150, ox: 74, oy: -62, kb: 430, up: -300, stop: 0.1, lunge: 150, big: true },
-  aria: { dur: 0.34, a0: 0.04, a1: 0.21, next: 0.25, dmg: 7, w: 158, h: 128, ox: 6, oy: -44, kb: 110, up: -170, stop: 0.04, lunge: 0 },
-  picchiata: { dur: 0.46, a0: 0.09, a1: 0.25, next: 0.38, dmg: 14, w: 142, h: 150, ox: 36, oy: -34, kb: 260, up: 420, stop: 0.08, lunge: 0, big: true },
-  alba: { dur: 0.38, a0: 0.02, a1: 0.22, next: 0.3, dmg: 10, w: 122, h: 168, ox: 34, oy: -78, kb: 40, up: -640, stop: 0.06, lunge: 0 },
-  reciso: { dur: 0.32, a0: 0, a1: 0.24, next: 0.24, dmg: 12, w: 132, h: 92, ox: 10, oy: -44, kb: 90, up: -130, stop: 0.05, lunge: 0 },
+  uno: { dur: 0.29, a0: 0.04, a1: 0.145, next: 0.18, dmg: 8, w: 112, h: 92, ox: 44, oy: -44, kb: 130, up: 0, stop: 0.045, lunge: 190 },
+  due: { dur: 0.3, a0: 0.04, a1: 0.145, next: 0.185, dmg: 8, w: 116, h: 112, ox: 46, oy: -54, kb: 130, up: -90, stop: 0.045, lunge: 200 },
+  tre: { dur: 0.36, a0: 0.06, a1: 0.2, next: 0.24, dmg: 11, w: 160, h: 74, ox: 72, oy: -40, kb: 210, up: 0, stop: 0.055, lunge: 240 },
+  sole: { dur: 0.56, a0: 0.22, a1: 0.34, next: 0.44, dmg: 24, w: 176, h: 150, ox: 74, oy: -62, kb: 430, up: -300, stop: 0.1, lunge: 150, big: true },
+  aria: { dur: 0.31, a0: 0.035, a1: 0.2, next: 0.21, dmg: 7, w: 158, h: 128, ox: 6, oy: -44, kb: 110, up: -170, stop: 0.04, lunge: 0 },
+  picchiata: { dur: 0.42, a0: 0.08, a1: 0.23, next: 0.34, dmg: 14, w: 142, h: 150, ox: 36, oy: -34, kb: 260, up: 420, stop: 0.08, lunge: 0, big: true },
+  alba: { dur: 0.34, a0: 0.02, a1: 0.21, next: 0.26, dmg: 10, w: 122, h: 168, ox: 34, oy: -78, kb: 40, up: -640, stop: 0.06, lunge: 0 },
+  reciso: { dur: 0.29, a0: 0, a1: 0.24, next: 0.2, dmg: 12, w: 132, h: 92, ox: 10, oy: -44, kb: 90, up: -130, stop: 0.05, lunge: 0 },
 };
 interface Flight { x: number; y: number; vx: number; t: number; back: boolean; hit: Set<Target>; dy: number; r: number }
 export class Disc {
@@ -55,7 +55,7 @@ export class Disc {
   }
   /** Disco nero con la corona di lingue: identico in mano, in volo e quando cresce. */
   private sun(n: Phaser.GameObjects.Graphics, a: Phaser.GameObjects.Graphics, x: number, y: number, r: number, k: number) {
-    if (r < 2) return; const [c0, c1] = this.h.discCol(), N = r > 30 ? 14 : 9; a.lineStyle(r * 0.7, c0, 0.26 * k).strokeCircle(x, y, r * 1.42);
+    if (r < 2) return; const [c0, c1] = this.h.discCol(), N = r > 30 ? 14 : 9; a.fillStyle(c0, 0.16 * k).fillCircle(x, y, r * 1.75);
     for (let i = 0; i < N; i++) { const g = (i / N) * 6.283 + this.rot, L = r * (1.42 + 0.26 * Math.sin(i * 2.4 + this.rot * 1.7)), w = 0.24; a.fillStyle(i % 2 ? c0 : c1, 0.85 * k).fillTriangle(x + Math.cos(g - w) * r * 0.98, y + Math.sin(g - w) * r * 0.98, x + Math.cos(g + 0.16) * L, y + Math.sin(g + 0.16) * L, x + Math.cos(g + w) * r * 0.98, y + Math.sin(g + w) * r * 0.98); }
     n.fillStyle(c1, 1).fillCircle(x, y, r * 1.1); n.fillStyle(0x12081f, 1).fillCircle(x, y, r); n.lineStyle(Math.max(1, r * 0.07), c0, 0.55).beginPath(); n.arc(x, y, r * 0.72, this.rot, this.rot + 2.1); n.strokePath();
   }
@@ -78,11 +78,11 @@ export class Disc {
     const h = this.h, fx = h.s.fx, f = h.facing, x = h.x + f * 12, y = h.y - 48, c = h.strT > 0 ? '#ffb03a' : h.skin.hem;
     if (m === 'uno') fx.slash(x, y, 92, -2.2, 0.95, f, c, 0.2, 0.34); else if (m === 'due') fx.slash(x, y, 100, 1.7, -1.7, f, c, 0.2, 0.34); else if (m === 'alba') fx.slash(h.x, y - 12, 122, 1.5, -1.6, f, c, 0.26, 0.4); else if (m === 'picchiata') fx.slash(x, y + 8, 104, -2.3, 1.45, f, c, 0.24, 0.44);
     else if (m === 'aria') { fx.slash(h.x, y + 2, 90, -2, 1.4, f, c, 0.2, 0.3); fx.slash(h.x, y + 2, 90, -2, 1.4, -f, c, 0.24, 0.3); }
-    else if (m === 'tre') { const c0 = hex(c); fx.timedFx(0.22, (g, _n, k) => { const L = 150 * Math.min(1, k * 3), q = 24 * (1 - k); for (const [cc, w] of [[c0, 1], [0xffffff, 0.4]] as const) g.fillStyle(cc, 0.8 * (1 - k)).fillPoints([{ x, y: y - q * w }, { x: x + f * L, y: y + 2 }, { x, y: y + q * w }, { x: x + f * L * 0.25, y: y + 2 }] as never, true); }); }
+    else if (m === 'tre') { const c0 = hex(c); fx.spr('urto', x + f * 120, y, c, { t: 0.24, r: 12, r1: 58, sx: 0.4, hold: 0.2 }); fx.timedFx(0.22, (g, _n, k) => { const L = 150 * Math.min(1, k * 3), q = 24 * (1 - k); for (const [cc, w] of [[0x1a0c2c, 1.35], [c0, 1], [0xffffff, 0.36]] as const) _n.fillStyle(cc, (cc === 0x1a0c2c ? 0.6 : 1) * (1 - k * k)).fillPoints([{ x, y: y - q * w }, { x: x + f * L, y: y + 2 }, { x, y: y + q * w }, { x: x + f * L * 0.25, y: y + 2 }] as never, true); }); }
   }
   /** Il Sole Nero tocca terra: il mondo si oscura per un battito e la luce esce dal bordo. */
   crash() {
-    const h = this.h, s = h.s, f = h.facing, x = h.x + f * 88, y = s.floorAt(x, h.y - 40), low = Math.abs(y - h.y) < 60, Y = low ? y : h.y, c0 = hex(h.skin.hem), c1 = hex(h.skin.glow); sfx('sole'); s.fx.shake(9); vibrate(24); if (low) { s.fx.dust(x, Y, 9); s.fx.burst(x, Y - 4, { n: 10, tex: 'shard', col: [s.wd.ground, s.wd.top], add: false, ang: -1.57, spread: 1.9, sp: [160, 480], g: 1200, s0: 0.36, s1: 0.12, vr: 10, life: [0.4, 0.7], r: 30 }); }
+    const h = this.h, s = h.s, f = h.facing, x = h.x + f * 88, y = s.floorAt(x, h.y - 40), low = Math.abs(y - h.y) < 60, Y = low ? y : h.y, c0 = hex(h.skin.hem), c1 = hex(h.skin.glow); sfx('sole'); s.fx.shake(9); vibrate(24); s.fx.spr('corona', x, Y - 40, h.skin.hem, { t: 0.36, r: 50, r1: 128, rot1: 0.5, hold: 0.25 }); s.fx.spr('scoppio', x, Y - 16, h.skin.hem, { t: 0.2, r: 40, r1: 104, sy: 0.6, add: false, hold: 0.25 }); if (low) { s.fx.crack(x, Y + 1, 120, h.skin.hem); s.fx.dust(x, Y, 9); s.fx.burst(x, Y - 4, { n: 10, tex: 'shard', col: [s.wd.ground, s.wd.top], add: false, ang: -1.57, spread: 1.9, sp: [160, 480], g: 1200, s0: 0.36, s1: 0.12, vr: 10, life: [0.4, 0.7], r: 30 }); }
     s.fx.timedFx(0.34, (g, n, k) => { const e = 1 - (1 - k) ** 3, w = 30 + 118 * e; g.lineStyle(13 * (1 - k), c0, 1 - k).strokeEllipse(x, Y - 6, w * 2, w * 0.62); g.lineStyle(5 * (1 - k), 0xffffff, 1 - k).strokeEllipse(x, Y - 6, w * 1.84, w * 0.54); n.fillStyle(0x0a0414, 0.42 * (1 - k)).fillEllipse(x, Y - 4, w * 1.6, 22); for (let i = 0; i < 7; i++) { const u = (i - 3) / 3, X = x + u * 92 * (0.6 + e * 0.5), H = (96 - Math.abs(u) * 48) * Math.sin(Math.min(1, k * 1.5) * 3.14); g.fillStyle(i % 2 ? c0 : c1, 0.85 * (1 - k)).fillTriangle(X - 9, Y, X + u * 22, Y - H, X + 9, Y); } });
     for (let i = 0, n = [0, 1, 3][trib(1)]; i < n; i++) s.later(0.08 + i * 0.1, () => s.lampo(x + f * i * 70 + rand(-14, 14), 16 * h.power)); if (has('eco')) s.later(0.24, () => h.echo(x)); void 0;
   }

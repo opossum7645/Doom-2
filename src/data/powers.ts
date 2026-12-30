@@ -33,11 +33,20 @@ export const COMBOS: Combo[] = [
 ];
 export const comboOf = (a: string, b: string) => COMBOS.find((c) => (c.a === a && c.b === b) || (c.a === b && c.b === a));
 export const COMBO_WINDOW = 3;
-export interface Upg { id: string; name: string; desc: string; costs: number[] }
-export const HERO_UPS: Upg[] = [
-  { id: 'vita', name: 'Porcellana', desc: '+20 vita massima', costs: [120, 260, 480, 800] },
-  { id: 'energia', name: 'Nucleo', desc: 'I colpi accendono le braci il 12% più in fretta. Ogni due livelli, una brace in più', costs: [120, 260, 480, 800] },
-  { id: 'forza', name: 'Guanti', desc: '+12% danni dei colpi', costs: [150, 320, 560, 900] },
-  { id: 'corona', name: 'Corona', desc: 'La Corona si carica più in fretta', costs: [150, 320, 560, 900] },
+/** Le sei statistiche di Orvane. Ogni punto vale sempre lo stesso: nessun conto da fare. */
+export interface Stat { id: string; name: string; step: string; now: (l: number) => string }
+export const STAT_MAX = 10;
+const pc = (v: number) => (v ? `+${Math.round(v)}%` : '0%');
+export const STATS: Stat[] = [
+  { id: 'vita', name: 'Vita', step: '+12 vita massima', now: (l) => `${100 + l * 12}` },
+  { id: 'forza', name: 'Forza', step: '+6% danni dei colpi', now: (l) => pc(l * 6) },
+  { id: 'arte', name: 'Dominio', step: '+6% danni dei poteri', now: (l) => pc(l * 6) },
+  { id: 'difesa', name: 'Difesa', step: '−3% danni subiti', now: (l) => (l ? `−${l * 3}%` : '0%') },
+  { id: 'energia', name: 'Braci', step: 'Si riaccendono prima. Una in più ai punti 4 e 8', now: (l) => `${pc(l * 6)}` },
+  { id: 'corona', name: 'Corona', step: '+8% carica della Corona', now: (l) => pc(l * 8) },
 ];
-export const POWER_COSTS = [200, 420];
+/** Prezzo unico: conta solo il livello di Orvane, non la statistica scelta. */
+export const levelCost = (level: number) => Math.round((45 + (level - 1) * 6.5) / 5) * 5;
+/** Livello a cui è pensato ogni custode: quattro in più a ogni mondo. */
+export const advised = (w: number) => 3 + w * 4;
+export const POWER_COSTS = [160, 340];

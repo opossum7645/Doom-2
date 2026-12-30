@@ -1,6 +1,7 @@
 const s = (d: string, extra = '') => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" ${extra}>${d}</svg>`;
 export const svg = s;
 export const IC = {
+  shield: s('<path d="M12 3 4.500 6v5.500c0 5 3.300 8 7.500 9.500 4.200-1.500 7.500-4.500 7.500-9.500V6z"/><path d="M12 8v8" opacity=".6"/>'), flame: s('<path d="M13 2.500c.6 4 5.500 6 5.500 11.500A6.500 6.500 0 0 1 12 21a6.500 6.500 0 0 1-6.500-6.700c0-3 1.700-4.800 3-6.500.3 1.500 1 2.400 2 2.900-.3-3.400.9-6.400 2.500-8.200z" fill="currentColor" stroke="none"/>'),
   get: s('<path d="M12 3v11M7.500 10 12 14.500 16.500 10M4.500 16v4.500h15V16"/>'),
   left: s('<path d="M15 4 7 12l8 8"/>'), right: s('<path d="m9 4 8 8-8 8"/>'), jump: s('<path d="M12 20V6M5.5 12 12 5l6.5 7"/><path d="M6 21h12" opacity=".5"/>'),
   attack: s('<path d="M4 20 19 5M19 5h-5.5M19 5v5.5"/><path d="M4 13c3 .5 6.5 4 7 7" />'), dodge: s('<path d="M3 8h9M2 12h7M4 16h7"/><path d="m13 5 7 7-7 7"/>'), crown: s('<circle cx="12" cy="12" r="4.5" fill="currentColor"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M5 5l1.7 1.7M17.300 17.300 19 19M19 5l-1.7 1.7M6.7 17.300 5 19"/>'),

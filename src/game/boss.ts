@@ -3,7 +3,7 @@ import { Rig } from '../art/rig';
 import { approach, clamp, damp, lerp, pick, rand, sign, smooth } from '../core/math';
 import { setHeat, sfx, vibrate } from '../core/audio';
 import { bus } from '../core/bus';
-import { lvl, save } from '../core/save';
+import { save } from '../core/save';
 import { trib } from '../core/realm';
 import { makeBody, TILE } from '../sim/physics';
 import { bossPose, type Pose } from './anim';
@@ -13,17 +13,15 @@ import type { GameScene } from './scene';
 type Gen = Generator<number | (() => boolean), void, void>;
 interface Spec { hp: number; w: number; h: number; dmg: number; flies?: boolean; robe?: boolean; scale?: number }
 const SPEC: Spec[] = [
-  { hp: 1100, w: 62, h: 128, dmg: 13 }, { hp: 2100, w: 48, h: 130, dmg: 22 }, { hp: 2900, w: 130, h: 178, dmg: 30 }, { hp: 3400, w: 88, h: 130, dmg: 32, flies: true }, { hp: 4600, w: 56, h: 132, dmg: 29, robe: true }, { hp: 4500, w: 40, h: 104, dmg: 22 },
-  { hp: 5500, w: 46, h: 108, dmg: 37, flies: true }, { hp: 5700, w: 44, h: 108, dmg: 25 }, { hp: 10600, w: 78, h: 130, dmg: 58 }, { hp: 8600, w: 56, h: 146, dmg: 39, robe: true }, { hp: 12500, w: 180, h: 190, dmg: 55, flies: true }, { hp: 11900, w: 58, h: 146, dmg: 40, robe: true, flies: true },
+  { hp: 1100, w: 62, h: 128, dmg: 13 }, { hp: 2400, w: 48, h: 130, dmg: 31 }, { hp: 2950, w: 130, h: 178, dmg: 34 }, { hp: 3500, w: 88, h: 130, dmg: 37, flies: true }, { hp: 4700, w: 56, h: 132, dmg: 33, robe: true }, { hp: 4800, w: 40, h: 104, dmg: 30 },
+  { hp: 5700, w: 46, h: 108, dmg: 45, flies: true }, { hp: 6200, w: 44, h: 108, dmg: 40 }, { hp: 11500, w: 78, h: 130, dmg: 77 }, { hp: 9400, w: 56, h: 146, dmg: 65, robe: true }, { hp: 13200, w: 180, h: 190, dmg: 81, flies: true }, { hp: 13200, w: 58, h: 146, dmg: 63, robe: true, flies: true },
 ];
 export const ULTIMA = ['Si chiudono le porte', 'Gran finale', 'Valanga', 'Sovraccarico', 'Il libro si chiude', 'Gran volteggio', 'Notte di San Lorenzo', 'Mille tagli gentili', 'Il mare presenta il conto', 'Mezzanotte in punto', 'Il digiuno è finito', 'Mezzogiorno eterno'];
-/** Un re più forte del previsto trova custodi più temprati: i miglioramenti contano ancora, ma solo per metà. Chi è più debole non viene punito. */
-function tempra(w: number) { const lv = Math.min(4, Math.round(w * 0.34)), p = (1 + lvl('forza') * 0.12) / (1 + lv * 0.12), v = (100 + lvl('vita') * 20) / (100 + lv * 20); return { hp: 1 + Math.max(0, p - 1) * 0.5, dmg: 1 + Math.max(0, v - 1) * 0.5 }; }
 /** Base comune: vita, fasi, posa e un copione a generatore che racconta l'attacco come una sequenza. */
 export class Boss implements Target {
   isBoss = true; b; hp: number; maxHp: number; dead = false; rig: Rig; f = -1; pose: Pose = 'idle'; t = 0; ph = 0; phase = 1; brain: Gen | null = null; wait: number | (() => boolean) = 0; vuln = false; guard = false; contact = true; ghost = false; alpha = 1; air = false; flies: boolean; spec: Spec; ang = 0; hurtN = 0; clones: Rig[] = []; cloneX: number[] = []; lastA = -1; col: string; defeated = false; trailT = 0; slowed = 0; extra = 0; crack = 0; crackMax = 100; crackT = 0; broken = false; breaks = 0; didUlt = false; floorY: number; tempo = 1; dmg: number; hitT = 0; rage = 1; twist = 0; sign: { gold: boolean; t: number; T: number } | null = null; firm = 3;
   constructor(public s: GameScene, public id: number, x: number, y: number) {
-    this.spec = SPEC[id]; const d = [0.8, 1, 1.18][save.settings.diff]; this.hp = this.maxHp = Math.round(this.spec.hp * d); this.tempo = this.rage = (id ? 1 : 1.14) - id * 0.014 - ([1, 6, 10].includes(id) ? 0.08 : 0); const g = s.mode === '' ? tempra(id) : { hp: 1, dmg: 1 }; this.hp = this.maxHp = Math.round(this.maxHp * g.hp); this.dmg = Math.round(this.spec.dmg * g.dmg); this.flies = !!this.spec.flies; this.b = makeBody(x, y, this.spec.w, this.spec.h); this.floorY = y; this.rig = new Rig(s, bossDef(id)); this.rig.root.setDepth(33); this.col = s.wd.accent; this.rig.scale = this.spec.scale ?? 1; if (this.flies) this.b.y = y - (id === 10 ? 30 : 60);
+    this.spec = SPEC[id]; const d = [0.8, 1, 1.18][save.settings.diff]; this.hp = this.maxHp = Math.round(this.spec.hp * d); this.tempo = this.rage = (id ? 1 : 1.14) - id * 0.014 - ([1, 6, 10].includes(id) ? 0.08 : 0); this.dmg = this.spec.dmg; this.flies = !!this.spec.flies; this.b = makeBody(x, y, this.spec.w, this.spec.h); this.floorY = y; this.rig = new Rig(s, bossDef(id)); this.rig.soft = true; this.rig.root.setDepth(33); this.col = s.wd.accent; this.rig.scale = this.spec.scale ?? 1; if (this.flies) this.b.y = y - (id === 10 ? 30 : 60);
   }
   /** Rivincita e Arena: stessa mente, altra tempra. */
   temper(hp: number, dmg: number, tempo: number) { this.hp = this.maxHp = Math.round(this.maxHp * hp); this.dmg = Math.round(this.dmg * dmg); this.tempo = this.rage = tempo; return this; }

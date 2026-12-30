@@ -3,6 +3,13 @@
 Arcade platform 2D originale per telefono e computer. Phaser 3, TypeScript, HTML5/CSS, PWA, IndexedDB, Service Worker.
 Gioco originale: personaggi, nomi, mondi, livelli, grafica, musica ed effetti sono creati per questo gioco; tutto è disegnato e sintetizzato dal codice.
 
+## Novità della sesta edizione
+- **Potenziamento:** sei statistiche da dieci punti, un solo livello e un solo prezzo. Ogni custode ha un livello consigliato, mostrato accanto al tuo.
+- **Allenamento:** cinque ondate brevi che danno scintille, proposte anche dalla schermata di sconfitta. Quel che guadagni resta anche se cadi.
+- **Difficoltà scelta all'inizio:** Facile, Normale, Difficile. Solo in Facile ogni sconfitta contro un custode aumenta i danni al tentativo dopo.
+- **Ritmo del colpo:** serie più svelta della 5.1, con una breve pausa dopo l'ultimo colpo.
+- **Effetti ridisegnati:** ogni colpo, potere ed esplosione ha forme proprie; nemici che si caricano, si schiacciano e si dissolvono.
+- **Schermate senza scorrimento:** menu e barre si adattano a ogni formato, dal telefono piccolo al monitor.
 
 ## Novità della quinta edizione
 - **Equilibrio:** il colpo base parte più debole e cresce col grado; i custodi crescono di mondo in mondo e seguono in parte i miglioramenti. Obiettivo: due o tre tentativi in media per custode, misurati con `tools/bosses.cjs`.
@@ -78,6 +85,8 @@ Con Playwright disponibile e `npx vite --port 5199` avviato: `node tools/levels.
 `node tools/avvio.cjs` prova l'avvio del sito pubblicato in condizioni sfavorevoli (senza rete, telefoni meno recenti, archivio bloccato, file mancanti).
 
 `node tools/web.cjs` prova installazione guidata, trasferimento dei progressi, tasto Indietro e perdita della scheda grafica; `node tools/fluidita.cjs` confronta il costo di un fotogramma.
+
+`node tools/pagine.cjs 844x390` e `node tools/campo.cjs 844x390` controllano che menu e barre non siano tagliati o sovrapposti; `node tools/allenamento.cjs` e `node tools/economia.cjs` misurano le scintille; `node tools/salvataggi.cjs` prova i salvataggi delle versioni precedenti.
 
 `node tools/regno.cjs` prova dialoghi, cattura, Segrete, rivincita e Arena.
 
