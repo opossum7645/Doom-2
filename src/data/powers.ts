@@ -34,16 +34,16 @@ export const COMBOS: Combo[] = [
 export const comboOf = (a: string, b: string) => COMBOS.find((c) => (c.a === a && c.b === b) || (c.a === b && c.b === a));
 export const COMBO_WINDOW = 3;
 /** Le sei statistiche di Orvane. Ogni punto vale sempre lo stesso: nessun conto da fare. */
-export interface Stat { id: string; name: string; step: string; now: (l: number) => string }
+export interface Stat { id: string; name: string; desc: string; now: (l: number) => string }
 export const STAT_MAX = 10;
 const pc = (v: number) => (v ? `+${Math.round(v)}%` : '0%');
 export const STATS: Stat[] = [
-  { id: 'vita', name: 'Vita', step: '+12 vita massima', now: (l) => `${100 + l * 12}` },
-  { id: 'forza', name: 'Forza', step: '+6% danni dei colpi', now: (l) => pc(l * 6) },
-  { id: 'arte', name: 'Dominio', step: '+6% danni dei poteri', now: (l) => pc(l * 6) },
-  { id: 'difesa', name: 'Difesa', step: '−3% danni subiti', now: (l) => (l ? `−${l * 3}%` : '0%') },
-  { id: 'energia', name: 'Braci', step: 'Si riaccendono prima. Una in più ai punti 4 e 8', now: (l) => `${pc(l * 6)}` },
-  { id: 'corona', name: 'Corona', step: '+8% carica della Corona', now: (l) => pc(l * 8) },
+  { id: 'vita', name: 'Vita', desc: 'Quanti colpi reggi', now: (l) => `${100 + l * 12}` },
+  { id: 'forza', name: 'Forza', desc: 'Danni del Disco', now: (l) => pc(l * 6) },
+  { id: 'arte', name: 'Dominio', desc: 'Danni dei poteri rubati', now: (l) => pc(l * 6) },
+  { id: 'difesa', name: 'Difesa', desc: 'Danni che subisci', now: (l) => (l ? `−${l * 3}%` : '0%') },
+  { id: 'energia', name: 'Braci', desc: 'Più rapide. Una in più ai punti 4 e 8', now: (l) => `${pc(l * 6)}` },
+  { id: 'corona', name: 'Corona', desc: 'Carica della Corona', now: (l) => pc(l * 8) },
 ];
 /** Prezzo unico: conta solo il livello di Orvane, non la statistica scelta. */
 export const levelCost = (level: number) => Math.round((45 + (level - 1) * 6.5) / 5) * 5;

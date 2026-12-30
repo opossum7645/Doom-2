@@ -6,11 +6,11 @@ export const grade = () => gradeOf(save);
 /** Vero se la mossa o il privilegio è già stato conquistato. */
 export const has = (id: string) => { const i = GRADES.findIndex((g) => g.id === id); return i >= 0 && (rules.fair || grade() > i); };
 export const captive = (w: number) => save.powers.includes(POWERS[w].id);
-/** Un posto in più ogni quattro prigionieri. */
+/** Un posto in più ogni quattro anime. */
 export const tribSlots = () => (save.powers.length >= 8 ? 3 : save.powers.length >= 4 ? 2 : 1);
-/** Livello del tributo equipaggiato: 0 se non c'è, 1 alla cattura, 2 dopo la rivincita. */
+/** Livello del tributo equipaggiato: 0 se non c'è, 1 quando prendi l'anima, 2 dopo la rivincita. */
 export const trib = (w: number) => (rules.fair ? 0 : save.tribs.slice(0, tribSlots()).includes(w) && captive(w) ? (save.rematch[w] ? 2 : 1) : 0);
-/** Quanti incontri sono disponibili con un prigioniero. */
+/** Quanti incontri sono disponibili con un'anima. */
 export const talksOpen = (w: number) => (!captive(w) ? 0 : save.rematch[w] ? 3 : save.powers.length >= Math.min(12, w + 3) ? 2 : 1);
 export const newTalks = () => POWERS.reduce((a, _, w) => a + (talksOpen(w) > save.talks[w] ? 1 : 0), 0);
 export const arenaOpen = () => save.powers.length >= 2;
@@ -22,8 +22,13 @@ export function claim(id: string) { const f = FEATS.find((q) => q.id === id)!; i
 export const level = () => 1 + STATS.reduce((a, t) => a + lvl(t.id), 0);
 export const MAX_LEVEL = 1 + STATS.length * STAT_MAX;
 export const nextCost = () => levelCost(level());
+/** Ogni anima presa alza di uno il limite di ogni statistica: tre all'inizio, dieci con sette anime. */
+export const statCap = () => Math.min(STAT_MAX, 3 + save.powers.length);
+/** Ridistribuire è gratis: si riavranno esattamente le scintille spese. */
+export const refund = () => { let s = 0; for (let l = 1; l < level(); l++) s += levelCost(l); return s; };
+export function respec() { const v = refund(); for (const t of STATS) save.ups[t.id] = 0; save.sparks += v; persist(true); return v; }
 /** Quanti livelli si possono comprare subito con le scintille che si hanno. */
-export const affordable = () => { let n = 0, s = save.sparks, l = level(); while (l < MAX_LEVEL && s >= levelCost(l)) { s -= levelCost(l++); n++; } return n; };
+export const affordable = () => { const room = STATS.reduce((a, t) => a + Math.max(0, statCap() - lvl(t.id)), 0); let n = 0, s = save.sparks, l = level(); while (n < room && l < MAX_LEVEL && s >= levelCost(l)) { s -= levelCost(l++); n++; } return n; };
 /** Il prossimo custode da battere e quanto manca per arrivarci preparati. */
 export const target = () => Math.min(11, Math.floor(save.unlocked / 3));
 export const gap = (w: number) => advised(w) - level();

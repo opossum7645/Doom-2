@@ -49,7 +49,7 @@ export class ArenaRun {
     const t = this.train ? s.world : 0, pool = ORDER.slice(0, Math.min(ORDER.length, 2 + Math.ceil(n * 0.7) + (t >> 1))), count = this.train ? 3 + (n >> 1) + Math.min(2, t >> 2) : Math.min(14, 3 + Math.floor(n * 0.75)); let herald = false;
     for (let i = 0; i < count; i++) { let k = pool[(r() * pool.length) | 0]; if (k === 'araldo') { if (herald) k = 'fante'; herald = true; } const e: Elite = n > 2 && r() < Math.min(0.3, 0.05 + n * 0.015) && k !== 'bomba' && k !== 'araldo' ? (['furia', 'tempra', 'vendetta'] as const)[(r() * 3) | 0] : ''; this.queue.push({ k, e, x: s.bounds.l + 90 + r() * (s.bounds.r - s.bounds.l - 180) }); }
   }
-  /** Ogni cinque ondate esce dalle Segrete uno dei custodi, in prova. */
+  /** Ogni cinque ondate una delle anime prese torna a combattere, in prova. */
   private guardian(n: number) {
     const s = this.s, pool = this.seed ? [0, 1, 2, 3, 4, 5, 6, 7, 8, 9] : [0, 1, 2, 3, 4, 5, 6, 7, 8, 9].filter(captive), id = pool[(this.r() * pool.length) | 0] ?? 0, x = clamp(s.hero.x + sign(s.mid() - s.hero.x) * 330, s.bounds.l + 90, s.bounds.r - 90); s.shadeIds.add(id);
     const b = new Boss(s, id, x, 11 * 48).temper((0.5 + n * 0.035) * (1000 / [1100, 2400, 2950, 3500, 4700, 4800, 5700, 6200, 11500, 9400][id]), (0.55 + n * 0.02) * (30 / [13, 31, 34, 37, 33, 30, 45, 40, 77, 65][id]), 0.95); s.boss = b; b.didUlt = n < 10; s.fx.explode(x, 11 * 48 - 60, 140, WORLDS[id].sun); s.fx.shake(12); sfx('roar'); bus.emit('bossName', WORLDS[id].boss); playMusic(id, 'boss'); setHeat(1); b.start();

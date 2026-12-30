@@ -30,7 +30,7 @@ function limbs(o: { a: string; b: string; hand: string; aw?: number; al?: number
 }
 const eyes = (c: Ctx, pts: [number, number][], g: string, r = 2.4) => { for (const [x, y] of pts) { glow(c, x, y, r * 4, g, 0.8); c.fillStyle = mix(g, '#ffffff', 0.6); c.fill(circ(x, y, r, r * 0.8)); } };
 
-// 1 — Bastiana, la Muraglia: una guardiana del faro con una porta di città per scudo.
+// 1 — Bastiana, la Muraglia: una guardiana del faro con un portello stagno rotondo per scudo.
 function bastiana(): RigDef {
   const T = '#1f7f86', I = '#f0e2c4', G = '#ff8a5c', B = '#c98a3a';
   const torso = P(92, 84, 46, 70, (c) => {
@@ -50,21 +50,22 @@ function bastiana(): RigDef {
     cel(c, poly([[-18, -31], [1, -48], [20, -31]]), B, { metal: true, sh: 3, y0: -48, y1: -30 }); cel(c, circ(1, -50, 4), I, { sh: 1.4 });
     cel(c, blob([[-14, -3], [16, -3], [13, 5], [-11, 5]]), I, { sh: 2 });
   });
-  const shield = P(104, 168, 40, 84, (c) => {
-    // porta di città
-    const arch = new Path2D(); arch.moveTo(-22, 74); arch.lineTo(-22, -40); arch.quadraticCurveTo(-20, -74, 14, -76); arch.quadraticCurveTo(48, -74, 50, -40); arch.lineTo(50, 74); arch.closePath();
-    cel(c, arch, I, { sh: 9, y0: -78, y1: 76, lw: 3.4 });
-    const inner = new Path2D(); inner.moveTo(-10, 66); inner.lineTo(-10, -36); inner.quadraticCurveTo(-8, -60, 14, -62); inner.quadraticCurveTo(36, -60, 38, -36); inner.lineTo(38, 66); inner.closePath();
-    cel(c, inner, T, { sh: 6, y0: -64, y1: 66 });
-    for (let i = 1; i < 4; i++) line(c, new Path2D(`M${-10 + i * 12} -58 V66`), rgba(INK, 0.55), 2);
-    for (const y of [-26, 14, 48]) { cel(c, rr(-13, y, 54, 8, 2), B, { metal: true, lw: 1.8, sh: 1.6, y0: y, y1: y + 8 }); for (let x = -7; x < 40; x += 10) cel(c, circ(x, y + 4, 2.6), I, { lw: 1.3, sh: 0.8 }); }
-    cel(c, circ(14, -3, 13), B, { metal: true, sh: 2.6, y0: -16, y1: 10 }); glow(c, 14, -3, 20, G, 0.8); c.fillStyle = mix(G, '#fff2c8', 0.4); c.fill(circ(14, -3, 6.6)); line(c, circ(14, -3, 6.6), INK, 1.8);
+  const shield = P(120, 168, 40, 84, (c) => {
+    // portello stagno del faro: una porta rotonda, cerchiata di ferro, che fa da scudo
+    const X = 14, Y = -2;
+    cel(c, circ(X, Y, 52), B, { metal: true, sh: 8, y0: Y - 52, y1: Y + 52, lw: 3.4 });
+    cel(c, circ(X, Y, 44), I, { sh: 7, y0: Y - 44, y1: Y + 44 });
+    cel(c, circ(X, Y, 33), T, { sh: 6, y0: Y - 33, y1: Y + 33 });
+    for (let i = 0; i < 16; i++) { const q = (i / 16) * TAU; cel(c, circ(X + Math.cos(q) * 48, Y + Math.sin(q) * 48, 2.4), I, { lw: 1.2, sh: 0.8 }); }
+    for (let i = 0; i < 4; i++) { c.save(); c.translate(X, Y); c.rotate(i * (TAU / 4) + 0.785); cel(c, rr(-3.4, -42, 6.8, 18, 2.4), B, { metal: true, lw: 1.6, sh: 1.2, y0: -42, y1: -24 }); c.restore(); }
+    cel(c, circ(X, Y, 15), B, { metal: true, sh: 2.6, y0: Y - 15, y1: Y + 15 }); glow(c, X, Y, 24, G, 0.85); c.fillStyle = mix(G, '#fff2c8', 0.4); c.fill(circ(X, Y, 8)); line(c, circ(X, Y, 8), INK, 1.8);
+    line(c, new Path2D(`M${X - 30} ${Y - 18} A35 35 0 0 1 ${X + 4} ${Y - 34}`), rgba('#ffffff', 0.55), 2.4);
   });
   const l = limbs({ a: T, b: I, hand: B, aw: 15, al: 21, lw: 18, ll: 27, boot: B });
   return humanoid('b0', 140, { hip: 60, torso: 48, shX: 19, shY: 41, arm: 21, leg: 27, hipX: 8, headY: -49 }, { torso, head, ...l }, { shield }, [{ n: 'weapon', p: 'torso', x: 26, y: -16, part: 'shield', z: 60 }]);
 }
 
-// 2 — Tamburante, il Direttore di Tempeste: frac, chioma di cumulonembo e cinque tamburi.
+// 2 — Tamburante, il Direttore di Tempeste: frac, chioma di cumulonembo, cinque tamburi e un maglio da tuono.
 function tamburante(): RigDef {
   const V = '#4d4688', Y = '#ffe04a', W = '#efe9ff', R = '#c2486f';
   const torso = P(84, 88, 42, 62, (c) => {
@@ -79,10 +80,12 @@ function tamburante(): RigDef {
     eyes(c, [[4, -15], [11, -15]], Y, 2.3); line(c, new Path2D('M1 -20 L7 -17.6 M14 -20 L10 -17.8'), INK, 2.2); cel(c, blob([[-1, -8], [8, -11], [19, -9], [13, -4], [8, -6], [2, -3]]), W, { lw: 1.6, sh: 1.2, dark: '#8f84c8' });
   });
   const drum = P(56, 56, 28, 28, (c) => { cel(c, circ(0, 0, 23), R, { sh: 5, y0: -23, y1: 23 }); cel(c, circ(0, 0, 17), '#fff0d8', { sh: 3 }); for (let i = 0; i < 3; i++) { c.save(); c.rotate((i / 3) * TAU); c.fillStyle = V; c.fill(blob([[0, 0], [5, -6], [2, -13], [-4, -9]])); c.restore(); } for (let i = 0; i < 10; i++) { const a = (i / 10) * TAU; c.fillStyle = Y; c.fill(circ(Math.cos(a) * 20, Math.sin(a) * 20, 1.7)); } });
+  // il maglio da timpano: un martello da tuono, con la testa fasciata e un fulmine inciso
+  const mallet = P(76, 48, 8, 24, (c) => { cel(c, rr(-6, -3, 48, 6, 3), dk(R, 0.35), { lw: 1.8, sh: 1.2 }); for (let x = 2; x < 36; x += 7) line(c, new Path2D(`M${x} -3 L${x + 4} 3`), rgba(INK, 0.5), 1.2); cel(c, rr(38, -19, 30, 38, 11), W, { sh: 5, dark: '#8f84c8', y0: -19, y1: 19, lw: 2.4 }); cel(c, rr(36, -6, 34, 12, 3), Y, { metal: true, lw: 1.8, sh: 1.4, y0: -6, y1: 6 }); neon(c, new Path2D('M55 -16 L49 -2 L56 -2 L50 14'), Y, 1.6, 5); });
   const baton = P(64, 20, 8, 10, (c) => { cel(c, rr(-6, -2, 46, 4, 2), W, { lw: 1.7, sh: 1 }); cel(c, circ(43, 0, 6), Y, { sh: 1.8 }); glow(c, 43, 0, 9, Y, 0.8); });
   const l = limbs({ a: V, b: dk(V, 0.2), hand: W, aw: 11, al: 21, lw: 12, ll: 27, boot: INK });
   const db: Bone[] = []; for (let i = 0; i < 5; i++) { const a = -2.75 + i * 0.6; db.push({ n: 'drum' + i, p: 'torso', x: Math.cos(a) * 66, y: -34 + Math.sin(a) * 60, part: 'drum', z: 1 }); }
-  return humanoid('b1', 138, { hip: 60, torso: 44, shX: 14, shY: 36, arm: 21, leg: 27, hipX: 5, headY: -45 }, { torso, head, ...l }, { drum, baton }, [...db, { n: 'weapon', p: 'armN2', x: 0, y: 25, part: 'baton', z: 52 }, { n: 'weapon2', p: 'armF2', x: 0, y: 25, part: 'baton', z: 8 }]);
+  return humanoid('b1', 138, { hip: 60, torso: 44, shX: 14, shY: 36, arm: 21, leg: 27, hipX: 5, headY: -45 }, { torso, head, ...l }, { drum, baton, mallet }, [...db, { n: 'weapon', p: 'armN2', x: 0, y: 25, part: 'mallet', z: 52 }, { n: 'weapon2', p: 'armF2', x: 0, y: 25, part: 'baton', z: 8 }]);
 }
 
 // 3 — Orogante, la Montagna Sveglia: con un bosco, una casetta e la lava nelle crepe.

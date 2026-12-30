@@ -3,7 +3,12 @@
 Arcade platform 2D originale per telefono e computer. Phaser 3, TypeScript, HTML5/CSS, PWA, IndexedDB, Service Worker.
 Gioco originale: personaggi, nomi, mondi, livelli, grafica, musica ed effetti sono creati per questo gioco; tutto è disegnato e sintetizzato dal codice.
 
-## Novità della sesta edizione
+## Novità della versione 6.1
+- **Anime, non prigionieri:** sconfitto un custode, Orvane ne estrae l'anima e la chiude in una lanterna; il corpo resta addormentato sotto il suo sole spento. Le Segrete diventano il **Reliquiario**.
+- **Storia:** Orvane è il re di Valdrava, scienziato e stregone. Il fuoco gli ha preso il volto; una cosa nascosta in un sole ha preso le anime del suo popolo. Prende quelle dei custodi per arrivarci, e ha dato la sua parola di renderle.
+- **Potenziamento rifatto:** una riga per statistica con valore attuale e successivo; il limite di ogni statistica parte da 3 e sale di uno per ogni anima presa; ridistribuire i punti è gratuito.
+- **Aspetto:** Orvane porta il cappuccio del re stregone; Bastiana combatte con un portello stagno rotondo, Tamburante con un maglio da tuono.
+
 - **Potenziamento:** sei statistiche da dieci punti, un solo livello e un solo prezzo. Ogni custode ha un livello consigliato, mostrato accanto al tuo.
 - **Allenamento:** cinque ondate brevi che danno scintille, proposte anche dalla schermata di sconfitta. Quel che guadagni resta anche se cadi.
 - **Difficoltà scelta all'inizio:** Facile, Normale, Difficile. Solo in Facile ogni sconfitta contro un custode aumenta i danni al tentativo dopo.
@@ -86,7 +91,7 @@ Con Playwright disponibile e `npx vite --port 5199` avviato: `node tools/levels.
 
 `node tools/web.cjs` prova installazione guidata, trasferimento dei progressi, tasto Indietro e perdita della scheda grafica; `node tools/fluidita.cjs` confronta il costo di un fotogramma.
 
-`node tools/pagine.cjs 844x390` e `node tools/campo.cjs 844x390` controllano che menu e barre non siano tagliati o sovrapposti; `node tools/allenamento.cjs` e `node tools/economia.cjs` misurano le scintille; `node tools/salvataggi.cjs` prova i salvataggi delle versioni precedenti.
+`node tools/pagine.cjs 844x390` e `node tools/campo.cjs 844x390` controllano che menu e barre non siano tagliati o sovrapposti; `node tools/allenamento.cjs` e `node tools/economia.cjs` misurano le scintille; `node tools/salvataggi.cjs` prova i salvataggi delle versioni precedenti; `node tools/potenziamento.cjs` prova limite, prezzi e ridistribuzione.
 
 `node tools/regno.cjs` prova dialoghi, cattura, Segrete, rivincita e Arena.
 

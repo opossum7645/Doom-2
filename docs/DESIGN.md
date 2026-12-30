@@ -149,3 +149,18 @@ Un atlante di forme disegnate (falce, filo, urto, corona, lampo, scoppio, cupola
 
 ## Schermate
 Le misure dei menu sono in una unità propria e la pagina si riduce finché tutto entra: niente scorrimento, le liste lunghe hanno pagine. `tools/pagine.cjs` e `tools/campo.cjs` falliscono se qualcosa esce, si taglia o si sovrappone.
+
+# Versione 6.1: le anime
+Dove questa parte contraddice le precedenti, vale questa.
+
+## Che cosa prende il re
+Non il custode, la sua anima. Il corpo si spegne in ginocchio e resta sotto il sole spento; l'anima esce come una sagoma chiara del custode, il re la richiama e la chiude in una lanterna d'oro che sale alla corona. Le lanterne stanno nel Reliquiario, dove si parla con le anime e si sceglie quali tributi portare. Il tipo del re stregone che tratta con le anime regge tutta la storia: Orvane le prende per arrivare a ciò che ha preso il suo popolo, e le rende alla fine.
+
+## Orvane
+Re di Valdrava, piccolo regno di montagna; scienziato e stregone. La maschera copre il volto bruciato mentre teneva le porte della città. Orgoglioso ("il re di Valdrava non si sbaglia"), di parola, cortese, convinto di dover fare da solo ciò che nessuno ha fatto. Cappuccio, maschera di porcellana, eclissi dietro la testa.
+
+## Custodi
+Ognuno si comporta come il suo tipo: la guardiana che si rimprovera di aver obbedito invece di aprire; il signore del tuono spaccone e generoso; il colosso con un io quieto dentro; l'inventrice rivale di un altro genio; il mago che riconosce la magia proibita; l'acrobata che scherza; il veterano a cui hanno fatto eseguire ordini che non ricorda. Gli oggetti simbolo restano nostri: il portello stagno di Bastiana, il maglio da timpano di Tamburante.
+
+## Potenziamento
+Limite per statistica = 3 + anime prese, fino a 10. Non impedisce mai di arrivare al livello consigliato (servono in media (2 + 4n)/6 punti per statistica contro un limite di 3 + n), ma impedisce di riversare tutto in una sola statistica all'inizio. Ridistribuire rende esattamente le scintille spese, perché il prezzo dipende solo dal livello.

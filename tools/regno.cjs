@@ -1,4 +1,4 @@
-// Prova il regno: attesa del tocco nei dialoghi, cattura, Segrete, tributi, rivincita, Arena, imprese.
+// Prova il regno: attesa del tocco nei dialoghi, presa dell'anima, Reliquiario, tributi, rivincita, Arena, imprese.
 const { open } = require('./lib.cjs'); const out = []; const ok = (n, v, x = '') => out.push(`${v ? 'ok ' : 'NO '} ${n} ${v ? '' : JSON.stringify(x)}`);
 (async () => { const { b, p, errs } = await open({ viewport: { width: 844, height: 390 } }); const W = (t) => p.waitForTimeout(t), E = (f, a) => p.evaluate(f, a); const shot = (n) => p.screenshot({ path: `.shots/v3/${n}.png` });
   const parte = process.argv[2] || 'tutto';
@@ -11,7 +11,7 @@ const { open } = require('./lib.cjs'); const out = []; const ok = (n, v, x = '')
     await p.waitForFunction(() => document.querySelector('.say.wait'), null, { timeout: 20000 }); await W(300); await shot('ultima'); const tx = await E(() => document.querySelector('.say p').textContent); await W(2500); ok('l’ultima battuta aspetta il tocco', tx === (await E(() => document.querySelector('.say p').textContent)), tx);
     await p.mouse.click(420, 200); await W(500); await shot('risposta'); await p.mouse.click(420, 200); await W(750); await shot('gabbia'); await p.waitForFunction(() => document.querySelector('#s-result.on'), null, { timeout: 12000 }); await W(1300); await shot('esito');
     ok('riepilogo con incarichi', await E(() => !!document.querySelector('#s-result .ed'))); await p.click('#s-result [data-a=next]'); await W(400); ok('pannello delle conquiste', await E(() => !!document.querySelector('#s-news.on'))); await shot('conquiste'); await p.click('#s-news [data-a=prison]'); await W(700); await shot('segrete');
-    ok('le Segrete si aprono', await E(() => !!document.querySelector('#s-prison.on') && !!document.querySelector('.cell canvas'))); await p.click('[data-talk]'); await W(300); await shot('colloquio'); for (let i = 0; i < 20 && (await E(() => !!document.querySelector('.talkb'))); i++) { await p.mouse.click(420, 330); await W(120); } ok('colloquio concluso', await E(() => __g.save.talks[0] === 1));
+    ok('il Reliquiario si apre', await E(() => !!document.querySelector('#s-prison.on') && !!document.querySelector('.cell canvas'))); await p.click('[data-talk]'); await W(300); await shot('colloquio'); for (let i = 0; i < 20 && (await E(() => !!document.querySelector('.talkb'))); i++) { await p.mouse.click(420, 330); await W(120); } ok('colloquio concluso', await E(() => __g.save.talks[0] === 1));
     const eq = await E(() => __g.save.tribs[0]); await p.click('[data-trib]'); ok('tributo tolto e rimesso', await E((q) => __g.save.tribs[0] !== q, eq)); await p.click('[data-trib]'); await p.click('[data-rematch]'); await W(700); ok('rivincita avviata', await E(() => __g.host.scene().mode === 'rivincita'));
   }
   if (parte !== 'segrete') {

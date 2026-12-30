@@ -137,7 +137,7 @@ export class Hero {
     const M = MOVES[this.move]; if (this.m.dodge > 0 && this.move !== 'reciso') this.m.dodge = 0; if (b.grounded && M.lunge) b.vx = this.facing * M.lunge * (gap > 70 && gap < 200 ? 1.9 : gap < 30 ? 0.35 : 1); else if (!b.grounded && this.move !== 'alba') b.vy = Math.min(b.vy, this.move === 'picchiata' ? -60 : 20);
     sfx({ uno: 'gesto1', due: 'gesto2', tre: 'gesto3', aria: 'gesto2', reciso: 'gesto3' }[this.move] ?? 'swing3'); this.disc.gesture(this.move); if (this.s.tutorial) bus.emit('did', 'attack');
   }
-  /** Un nemico è caduto: doni dei prigionieri e favori dell'Arena. */
+  /** Un nemico è caduto: doni delle anime e favori dell'Arena. */
   slain(x: number, y: number) { const v = [0, 2, 4][trib(7)] + this.boon('sangue') * 3; if (v && this.alive) { this.hp = Math.min(this.maxHp, this.hp + v); } if (this.boon('scoppio')) { const s = this.s; s.later(0.06, () => { s.fx.explode(x, y, 90, this.skin.hem); s.area(x, y, 100, 14 * this.power, true); }); } }
   /** Vero se è l'ultimo colpo della serie: prima del Sole Nero lo è il terzo. */
   get closing() { return this.move === 'sole' || this.move === 'picchiata' || (this.move === 'tre' && !has('sole')); }

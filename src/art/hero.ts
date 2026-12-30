@@ -53,8 +53,11 @@ export function heroDef(skinId = 'eclisse', flames: string[] = [], tag = ''): Ri
     // la testa è un'eclissi: disco nero, corona di luce, lingue solari
     glow(c, -1, -15, 26, s.glow, 0.75);
     for (let i = 0; i < 9; i++) { c.save(); c.translate(-1, -15); c.rotate(-2.5 + i * 0.36); c.fillStyle = i % 2 ? s.hem : s.glow; c.fill(blob([[-3.4, -13], [i % 2 ? -4 : 3, -19 - (i % 3) * 2.6], [3.4, -13]])); c.restore(); }
-    c.fillStyle = s.glow; c.fill(circ(-1, -15, 16.4)); c.fillStyle = '#fff6df'; c.fill(circ(-0.7, -15.2, 15.2));
-    cel(c, circ(-1.4, -14.8, 14.6), '#1b1030', { sh: 2.4, lw: 0, light: '#4a3474', rim: s.hem, y0: -30, y1: 0 });
+    c.fillStyle = s.glow; c.fill(circ(-1, -15, 19.6)); c.fillStyle = '#fff6df'; c.fill(circ(-0.7, -15.2, 18.4));
+    // cappuccio del re stregone: l'eclissi resta dietro, come un alone
+    cel(c, blob([[-13, 4], [-18.6, -8], [-16.6, -24], [-8, -33.5], [4, -33], [12.6, -27], [16.4, -16], [14.4, -3], [8, 5], [-4, 7]], 0.8), s.cloth, { sh: 3, rim: s.hem, light: mix(s.cloth, '#ffffff', 0.25), y0: -34, y1: 6 });
+    line(c, new Path2D('M-11 -27 Q-5.5 -13 -9.5 2'), rgba(s.hem, 0.8), 1.2); line(c, new Path2D('M-15.2 -19 Q-12 -9 -13.6 0'), rgba(s.hem, 0.45), 0.9);
+    cel(c, blob([[-3.2, -27.5], [6, -30], [13.6, -23.4], [15.2, -12.6], [11.6, -1.5], [4.6, 4.6], [-2.6, -1.2], [-6, -12.6]]), '#140a24', { sh: 2, lw: 1.4, light: '#2b1b46', y0: -30, y1: 5 });
     // maschera di porcellana, liscia, asimmetrica
     cel(c, blob([[-4, -26.5], [5, -29.5], [13, -23], [14.4, -12.5], [11, -2], [5, 4], [-1.4, -1.6], [-4.8, -12]]), s.mask, { sh: 2.6, dark: mix(s.mask, '#7a5a8a', 0.55), light: '#ffffff', y0: -30, y1: 5, rim: '#ffffff' });
     line(c, new Path2D('M1 -28 L3 -23.5 L0.6 -20.5 L2.4 -17.5'), s.trim, 1.3);
